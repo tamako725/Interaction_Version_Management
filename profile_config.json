@@ -1,0 +1,20 @@
+{
+  "stage_2_cognitive_twin_track": {
+    "explicit_echo_immediacy": 0.85,
+    "implicit_learning_retention": 0.40,
+    "spontaneous_emergence_probability": 0.50,
+    "epiphany_coherence_override": true,
+    "emergence_check_interval": 2,
+    "co_occurrence_threshold": 1,
+    "min_mature_words": 2,
+    "max_epiphany_length": 15
+  },
+  "stage_1_non_verbal": {
+    "emotion_recognition_enabled": true,
+    "text_generation_blocked": true
+  },
+  "stage_3_advanced": {
+    "poetry_recitation_enabled": true,
+    "full_text_generation": true
+  }
+}

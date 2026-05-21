@@ -72,32 +72,56 @@ def add_pause_to_text(units):
     return "，".join(units)
 
 
-# ========= 4. 强化变声 =========
-def voice_effect(audio, samplerate):
+# ========= 4. 强化变声（支持分支倾向参数）=========
+def voice_effect(audio, samplerate, emotion_bias: float = 0.5):
+    """
+    变声效果，根据情感分支倾向调整效果强度
+    
+    Args:
+        audio: 原始音频数据
+        samplerate: 采样率
+        emotion_bias: 情感倾向度 (0.0=认知主导, 1.0=情感主导)
+    """
     audio = audio.astype(np.float32) / 32768.0
 
-    # ===== 1️⃣ 稍微再提高一点 pitch（不要太猛）=====
-    factor = 0.7
+    # ===== 1️⃣ Pitch调整（情感主导时更夸张）=====
+    # 情感主导：更高的pitch（更尖、更孩子气）
+    # 认知主导：较低的pitch（更正常、清晰）
+    base_factor = 0.92  # 基础pitch因子（认知主导接近正常）
+    emotion_factor = 0.65  # 情感主导时的pitch因子（更高更尖）
+    factor = base_factor - (emotion_bias * (base_factor - emotion_factor))
     indices = np.arange(0, len(audio), 1 / factor)
     indices = indices[indices < len(audio)].astype(int)
     audio = audio[indices]
 
-    # ===== 2️⃣ 强一点的"前置感"（类似鼻腔/口腔前移）=====
+    # ===== 2️⃣ 前置感（情感主导时更强）=====
     high = np.concatenate([[0], np.diff(audio)])
-    audio = 0.6 * audio + 0.4 * high
+    high_weight = 0.15 + (emotion_bias * 0.4)  # 0.15~0.55
+    audio = (1 - high_weight) * audio + high_weight * high
 
-    # ===== 3️⃣ 再轻一点（压动态，变"软萌"）=====
-    audio = np.tanh(audio * 1.8)
+    # ===== 3️⃣ 软萌效果（情感主导时更软）=====
+    tanh_factor = 1.0 + (emotion_bias * 1.5)  # 1.0~2.5
+    audio = np.tanh(audio * tanh_factor)
 
-    # ===== 4️⃣ 更柔一点（平滑）=====
-    audio = np.convolve(audio, np.ones(7)/7, mode='same')
+    # ===== 4️⃣ 平滑效果（情感主导时更柔）=====
+    smooth_window = int(3 + (emotion_bias * 8))  # 3~11
+    audio = np.convolve(audio, np.ones(smooth_window)/smooth_window, mode='same')
 
-    # ===== 5️⃣ 很轻的气息（注意一定要小）=====
-    breath = np.random.normal(0, 0.001, len(audio))
+    # ===== 5️⃣ 气息效果（情感主导时更明显）=====
+    breath_level = 0.0002 + (emotion_bias * 0.002)  # 0.0002~0.0022
+    breath = np.random.normal(0, breath_level, len(audio))
     audio = audio + breath
 
-    # ===== 6️⃣ 高频再提一点（更亮、更夹）=====
-    audio = audio + 0.1 * np.gradient(audio)
+    # ===== 6️⃣ 高频提升（情感主导时更高）=====
+    high_freq_weight = 0.02 + (emotion_bias * 0.15)  # 0.02~0.17
+    audio = audio + high_freq_weight * np.gradient(audio)
+
+    # ===== 7️⃣ 语速调整（情感主导时更快）=====
+    speed_factor = 0.95 + (emotion_bias * 0.15)  # 0.95~1.1
+    if speed_factor != 1.0:
+        indices = np.arange(0, len(audio), 1 / speed_factor)
+        indices = indices[indices < len(audio)].astype(int)
+        audio = audio[indices]
 
     # ===== 限幅 =====
     audio = np.clip(audio, -1, 1)
@@ -106,7 +130,14 @@ def voice_effect(audio, samplerate):
 
 
 # ========= 5. TTS播放（修复版） =========
-async def speak_stream(text):
+async def speak_stream(text, emotion_bias: float = 0.5):
+    """
+    TTS播放，支持情感倾向参数
+    
+    Args:
+        text: 要朗读的文本
+        emotion_bias: 情感倾向度 (0.0=认知主导, 1.0=情感主导)
+    """
     samplerate = 24000
     
     # 使用临时文件保存完整音频
@@ -123,8 +154,8 @@ async def speak_stream(text):
         audio = audio.set_frame_rate(samplerate).set_channels(1)
         audio_np = np.array(audio.get_array_of_samples()).astype(np.int16)
         
-        # 变声处理
-        audio_np = voice_effect(audio_np, samplerate)
+        # 变声处理（根据情感倾向调整）
+        audio_np = voice_effect(audio_np, samplerate, emotion_bias)
         
         # 播放
         sd.play(audio_np, samplerate)
@@ -154,7 +185,14 @@ def listen_once():
 
 
 # ========= 7. 主处理 =========
-async def handle_text(text):
+async def handle_text(text, emotion_bias: float = 0.5):
+    """
+    主处理函数，支持情感倾向参数
+    
+    Args:
+        text: 用户输入文本
+        emotion_bias: 情感倾向度 (0.0=认知主导, 1.0=情感主导)
+    """
     text = normalize_text(text)
     print(f"🧠 处理后文本: {text}")
 
@@ -162,8 +200,9 @@ async def handle_text(text):
     final_text = add_pause_to_text(units)
 
     print(f"✨ 拟声文本: {final_text}")
+    print(f"🎚️ 情感倾向: {'情感主导' if emotion_bias > 0.6 else '平衡' if emotion_bias > 0.4 else '认知主导'} ({emotion_bias:.2f})")
 
-    await speak_stream(final_text)
+    await speak_stream(final_text, emotion_bias)
 
 
 # ========= 8. 主循环 =========

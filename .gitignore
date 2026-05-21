@@ -43,6 +43,13 @@ skills/singing_skill_cosy.py
 
 # 工作文档
 workflow_summary.md
+work.md
 
 # 下载脚本
 download.py
+
+# 记忆数据（本地测试数据）
+memory_matrix.json
+
+# 总结文档（本地生成）
+SUMMARY.md
