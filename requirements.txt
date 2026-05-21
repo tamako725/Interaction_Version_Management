@@ -1,0 +1,15 @@
+# 语音相关依赖
+speechrecognition>=3.10.0
+dashscope>=1.14.0
+pygame>=2.5.0
+pyaudio>=0.2.14
+sounddevice>=0.4.6
+numpy>=1.24.0
+
+# 音频处理依赖
+edge-tts>=6.1.0
+pydub>=0.25.0
+
+# 注意：pydub需要ffmpeg作为外部依赖
+# Windows用户请下载ffmpeg并配置到系统PATH或config.py中
+# 下载地址：https://ffmpeg.org/download.html

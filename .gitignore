@@ -1,0 +1,48 @@
+# 配置文件（包含敏感信息）
+config.py
+
+# Python编译文件
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# 临时文件
+*.tmp
+*.temp
+*.log
+
+# IDE配置
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 操作系统文件
+.DS_Store
+Thumbs.db
+
+# 音频临时文件
+temp_*.mp3
+temp_*.wav
+
+# 游戏存档
+learning_progress.dat
+
+# 存档目录
+saves/
+
+# CosyVoice 相关
+memory_library/
+CosyVoice/
+checkpoints/CosyVoice/
+pretrained_models/
+
+# CosyVoice 技能文件
+skills/singing_skill_cosy.py
+
+# 工作文档
+workflow_summary.md
+
+# 下载脚本
+download.py
