@@ -66,37 +66,122 @@ singing_detected = False
 def get_start_option():
     """获取用户开始选项"""
     global xp_system, memory_matrix
-    
-    status = xp_system.get_status()
-    total_xp = status["total_xp"]
-    
-    if total_xp > 0:
-        print(f"\n📂 检测到存档：总经验值 {total_xp} XP")
-        print(f"   当前阶段: {status['stage_name']}")
-        print(f"   情感分支: Lv.{status['branches']['branch_pet_intimacy']['level']} ({status['branches']['branch_pet_intimacy']['current_xp']} XP)")
-        print(f"   认知分支: Lv.{status['branches']['branch_human_cognition']['level']} ({status['branches']['branch_human_cognition']['current_xp']} XP)")
-        print("请选择：")
-        print("  1. 继续上次进度")
-        print("  2. 从头开始")
-        
+
+    # 扫描所有存档配置文件
+    import glob
+    import shutil
+
+    save_files = glob.glob("rpg_matrix_config_*.json")
+
+    # 分类存档文件
+    emotion_save = None
+    cognition_save = None
+    new_saves = []
+
+    for f in save_files:
+        if "emotion" in f:
+            emotion_save = f
+        elif "cognition" in f:
+            cognition_save = f
+        elif "new" in f:
+            new_saves.append(f)
+
+    if save_files:
+        print("\n📂 选择存档：")
+        options = []
+
+        # 情感满级存档
+        if emotion_save:
+            options.append(emotion_save)
+            print(f"  {len(options)}. 情感满级存档 ({emotion_save})")
+
+        # 认知满级存档
+        if cognition_save:
+            options.append(cognition_save)
+            print(f"  {len(options)}. 认知满级存档 ({cognition_save})")
+
+        # 新存档
+        for i, save in enumerate(sorted(new_saves), 1):
+            options.append(save)
+            print(f"  {len(options)}. 新存档 ({save})")
+
+        print(f"  {len(options) + 1}. 继续上次进度")
+        print(f"  {len(options) + 2}. 从头开始")
+
         while True:
             try:
-                choice = input("请输入选择 (1/2): ")
-                if choice == '1':
+                choice = input("请输入选择: ")
+                choice_num = int(choice)
+
+                if 1 <= choice_num <= len(options):
+                    # 选择了预设存档
+                    selected_file = options[choice_num - 1]
+                    print(f"🎮 加载存档: {selected_file}")
+
+                    # 备份当前配置
+                    if os.path.exists("rpg_matrix_config.json"):
+                        shutil.copy("rpg_matrix_config.json", "rpg_matrix_config_backup.json")
+
+                    # 复制选中的配置
+                    shutil.copy(selected_file, "rpg_matrix_config.json")
+
+                    # 重新加载XP系统（更新全局变量）
+                    global xp_system, memory_matrix
+                    xp_system = XPSystem()
+                    memory_matrix = DualMemoryMatrix()
+                    return
+
+                elif choice_num == len(options) + 1:
+                    # 继续上次进度
                     print("🎮 继续游戏")
                     return
-                elif choice == '2':
+
+                elif choice_num == len(options) + 2:
+                    # 从头开始
                     print("🎮 从头开始新游戏")
                     xp_system.reset()
                     memory_matrix.reset()
                     return
+
                 else:
-                    print("❌ 请输入 1 或 2")
-            except KeyboardInterrupt:
-                print("\n👋 再见！")
-                exit(0)
+                    print("❌ 请输入正确的数字")
+            except (ValueError, KeyboardInterrupt) as e:
+                if isinstance(e, KeyboardInterrupt):
+                    print("\n👋 再见！")
+                    exit(0)
+                print("❌ 请输入正确的数字")
     else:
-        print("🎮 开始新游戏")
+        # 没有预设存档，显示默认选择
+        status = xp_system.get_status()
+        total_xp = status["total_xp"]
+
+        if total_xp > 0:
+            print(f"\n📂 检测到存档：总经验值 {total_xp} XP")
+            print(f"   当前阶段: {status['stage_name']}")
+            print(f"   情感分支: Lv.{status['branches']['branch_pet_intimacy']['level']} ({status['branches']['branch_pet_intimacy']['current_xp']} XP)")
+            print(f"   认知分支: Lv.{status['branches']['branch_human_cognition']['level']} ({status['branches']['branch_human_cognition']['current_xp']} XP)")
+            print("请选择：")
+            print("  1. 继续上次进度")
+            print("  2. 从头开始")
+
+            while True:
+                try:
+                    choice = input("请输入选择 (1/2): ")
+                    if choice == '1':
+                        print("🎮 继续游戏")
+                        return
+                    elif choice == '2':
+                        print("🎮 从头开始新游戏")
+                        xp_system.reset()
+                        memory_matrix.reset()
+                        return
+                    else:
+                        print("❌ 请输入 1 或 2")
+                except KeyboardInterrupt:
+                    print("\n👋 再见！")
+                    exit(0)
+        else:
+            print("🎮 开始新游戏")
 
 
 def contains_chinese(text):
@@ -257,12 +342,12 @@ async def phase2_mixed(text, tool_type):
     
     if emotion_level > cognition_level:
         print(f"   [情感主导] 情感Lv.{emotion_level} > 认知Lv.{cognition_level}")
-        # 情感主导：更容易触发可爱情绪，声音更孩子气
-        speak_prob = min(0.5, speak_prob)  # 降低说话概率，更多情绪表达
+        # 情感主导：爱撒娇，多情绪音频，最低30%拟声
+        speak_prob = max(0.7, speak_prob - 0.2)  # 降低模仿说话，让情绪音频≥30%
     elif cognition_level > emotion_level:
         print(f"   [认知主导] 认知Lv.{cognition_level} > 情感Lv.{emotion_level}")
-        # 认知主导：学习更快，变声程度较低
-        speak_prob = max(0.7, speak_prob)  # 提高说话概率
+        # 认知主导：学习更快，说话更流利
+        speak_prob = max(0.5, speak_prob)  # 保持中等说话概率
     
     # 检测是否为中文
     if not contains_chinese(text):
@@ -297,9 +382,24 @@ async def phase2_mixed(text, tool_type):
         print("→ 选择：情绪音频")
         emotion = emotion_sys.analyze_emotion(text)
         if emotion:
-            # 情感主导时，更容易触发开心/撒娇等可爱情绪
-            if emotion_level > cognition_level and emotion in ['happy', 'coquettish', 'excited']:
-                print(f"   💝 情感主导增强: 优先播放{emotion}")
+            # 根据分支类型调整情绪选择
+            # 情感主导时，增加撒娇类情绪权重；认知主导时，增加理智类情绪权重
+            if emotion_level > cognition_level:
+                # 情感主导：撒娇类情绪
+                emotional_emotions = ['happy', 'excitement', 'amusement', 'adoration', 'relief', 'satisfaction', 'triumph', 'coquettish']
+                if emotion not in emotional_emotions:
+                    print(f"   💝 情感主导: 调整为撒娇情绪")
+                    emotion = random.choice(emotional_emotions)
+                else:
+                    print(f"   💝 情感主导增强: 优先播放{emotion}")
+            elif cognition_level > emotion_level:
+                # 认知主导：理智类情绪
+                rational_emotions = ['calmness', 'contemplation', 'realization', 'interest', 'boredom', 'confusion', 'surprise', 'awe']
+                if emotion not in rational_emotions:
+                    print(f"   🧠 认知主导: 调整为理智情绪")
+                    emotion = random.choice(rational_emotions)
+                else:
+                    print(f"   🧠 认知主导: 理智情绪{emotion}")
             memory_matrix.add_emotion(emotion)
             emotion_sys.play_emotion_audio(emotion)
             await asyncio.sleep(0.3)
@@ -341,10 +441,12 @@ async def phase3_comprehensive(text, tool_type):
     # 根据分支等级调整行为
     if emotion_level > cognition_level:
         print(f"   [情感主导] 情感Lv.{emotion_level} > 认知Lv.{cognition_level}")
-        # 情感主导：唱歌时音调更活泼，但可能跑调
+        # 情感主导：爱撒娇，多情绪音频，最低30%拟声
+        speak_prob = max(0.7, speak_prob - 0.2)  # 降低模仿说话，让情绪音频≥30%
     elif cognition_level > emotion_level:
         print(f"   [认知主导] 认知Lv.{cognition_level} > 情感Lv.{emotion_level}")
-        # 认知主导：说话更流利，唱歌音调平稳
+        # 认知主导：说话更流利，保持中等说话概率
+        speak_prob = max(0.5, speak_prob)
     
     if random.random() < speak_prob:
         print("→ 选择：模仿说话")
@@ -372,6 +474,11 @@ def phase3_singing():
     """阶段3：唱歌跟唱（在单独线程中运行）"""
     print("\n🎵 [阶段3] 唱歌跟唱模式")
     print("   正在跟唱中... (按 q 键退出)")
+    
+    # 设置唱歌的情感倾向
+    emotion_bias = calculate_emotion_bias()
+    sing_sys.set_emotion_bias(emotion_bias)
+    print(f"   情感倾向: {emotion_bias:.2f} ({'情感主导' if emotion_bias > 0.6 else '认知主导' if emotion_bias < 0.4 else '平衡'})")
     
     release_audio_devices()
     

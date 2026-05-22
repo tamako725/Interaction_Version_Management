@@ -77,54 +77,46 @@ class EmergenceScheduler:
         if len(words) < 2:
             return None
         
-        # 优先选择最近使用的词汇（话题时效性）
+        # 优先选择2-3个最近使用的词汇（话题时效性）
         if recent_words:
             # 从最近词汇中选择一部分
             recent_candidates = [w for w in words if w in recent_words]
             if len(recent_candidates) >= 2:
-                # 至少选2个最近词汇
-                num_recent = min(2, len(recent_candidates))
+                # 只选2-3个最近词汇
+                num_recent = min(3, len(recent_candidates))
                 selected_recent = random.sample(recent_candidates, num_recent)
-                # 再从其他词汇中补充
-                other_candidates = [w for w in words if w not in recent_words]
-                num_other = min(2, len(other_candidates))
-                selected_other = random.sample(other_candidates, num_other) if other_candidates else []
-                selected_words = selected_recent + selected_other
+                selected_words = selected_recent
             else:
-                selected_words = random.sample(words, min(4, len(words)))
+                selected_words = random.sample(words, min(3, len(words)))
         else:
-            # 随机选择3-5个相关度高的词
-            selected_words = random.sample(words, min(4, len(words)))
+            # 只选2-3个词汇
+            selected_words = random.sample(words, min(3, len(words)))
+        
+        # 儿童黏连语气词
+        filler_words = ['要', '不', '抱', '喜欢', '呀', '啊', '嘛', '哦', '呢', '哈']
         
         prompt = f"""
 你现在是一个2岁的小宝宝，正在牙牙学语。
-请用下面这些词，说一句符合2岁小孩智商的完整句子：
-词汇: {', '.join(selected_words)}
+你只能用下面这2-3个核心词来说话：
+核心词: {', '.join(selected_words)}
 
-要求：
-1. 必须是完整的句子，有主语和谓语，表达一个完整的意思
-2. 句子要简单、可爱，有实际意义
-3. 符合2岁宝宝的说话方式，结尾用感叹号或句号
-4. 不要使用复杂词汇，不要说无意义的话
-5. 句子长度不超过15个字
+2岁宝宝的说话规则：
+1. 只能使用给出的2-3个核心词
+2. 用语气词连接：{', '.join(filler_words)}
+3. 2岁宝宝说话像"黏黏糊糊"的组合，比如：
+   - "爸爸要抱抱！"
+   - "妈妈喜欢宝！"
+   - "狗狗要出去呀！"
+4. 即使听起来无厘头也没关系，这是2岁宝宝的特点
+5. 句子要短，5-10个字
+6. 结尾用感叹号或句号
 
-例子：
-词汇: 生日, 哥哥, 巧克力
-输出：哥哥生日快乐！
+错误示例（不要这样写）：
+- 用了核心词以外的其他词
+- 像大人一样说话
+- 句子太长或太复杂
 
-词汇: 天, 气, 好
-输出：今天天气真好！
-
-词汇: 爸爸, 爱
-输出：爸爸爱我！
-
-词汇: 公园, 玩
-输出：去公园玩！
-
-词汇: 狗狗, 快乐
-输出：狗狗很快乐！
-
-现在生成：
+现在用核心词{', '.join(selected_words)}说一句话：
 """
         
         try:
