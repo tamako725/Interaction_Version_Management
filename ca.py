@@ -9,6 +9,9 @@ import tempfile
 # 导入配置文件
 from config import QIANWEN_API_KEY, FFMPEG_PATH
 
+# 导入语法破碎器
+from syntactic_fragmenter import SyntacticFragmenter
+
 # ===== 先设置环境变量 =====
 os.environ["PATH"] = FFMPEG_PATH + ";" + os.environ["PATH"]
 
@@ -16,6 +19,24 @@ from pydub import AudioSegment
 import dashscope
 dashscope.api_key = QIANWEN_API_KEY
 VOICE = "zh-CN-XiaoyiNeural"
+
+# 全局破碎器实例
+fragmenter = SyntacticFragmenter()
+
+
+def init_fragmenter(xp_system, memory_matrix):
+    """初始化语法破碎器"""
+    global fragmenter
+    fragmenter.set_xp_system(xp_system)
+    fragmenter.set_memory_matrix(memory_matrix)
+    
+    # 从XP系统加载说话XP
+    speaking_xp = xp_system.get_speaking_xp()
+    fragmenter.speaking_xp = speaking_xp
+    fragmenter._update_speaking_level()
+    
+    print(f"🔤 语法破碎器已初始化: {fragmenter.get_fragmentation_description()}")
+    print(f"   说话XP: {fragmenter.speaking_xp}")
 
 
 # ========= 1. 文本语义处理 =========
@@ -59,12 +80,33 @@ def normalize_text(text):
 
 # ========= 2. 文本 → 字 =========
 def text_to_units(text):
-    return list(text)
+    """
+    将文本拆分成发音单元
+    如果文本已经包含逗号分隔（破碎器处理过），直接按逗号分割
+    如果没有逗号，说明是完整句子，保持原样
+    """
+    if '，' in text:
+        # 已经被破碎器处理过，直接按逗号分割
+        return [unit.strip() for unit in text.split('，') if unit.strip()]
+    # 没有逗号，说明是完整句子，保持原样作为一个单元
+    return [text]
 
 
 # ========= 3. 每字+停顿 =========
 def add_pause_to_text(units):
-    return "，".join(units)
+    """
+    给单元添加停顿
+    如果单元本身就是词组或句子，不加额外逗号
+    """
+    # 检查是否已经有较长的单元（词组或句子）
+    has_long_unit = any(len(unit) > 1 for unit in units)
+    
+    if has_long_unit:
+        # 有词组或句子，保持原样用逗号连接
+        return '，'.join(units)
+    else:
+        # 只有单字，用逗号分隔
+        return '，'.join(units)
 
 
 # ========= 4. 强化变声（支持分支倾向参数）=========
@@ -183,7 +225,7 @@ def listen_once():
 async def handle_text(text, emotion_bias: float = 0.5):
     """
     主处理函数，支持情感倾向参数
-    
+
     Args:
         text: 用户输入文本
         emotion_bias: 情感倾向度 (0.0=认知主导, 1.0=情感主导)
@@ -191,10 +233,43 @@ async def handle_text(text, emotion_bias: float = 0.5):
     text = normalize_text(text)
     print(f"🧠 处理后文本: {text}")
 
-    units = text_to_units(text)
+    # 使用语法破碎器处理文本
+    fragmented_text = fragmenter.fragment(text)
+
+    # 获取当前破碎级别
+    level = fragmenter.speaking_level
+    status = fragmenter.get_speaking_status()
+
+    # 增加模仿说话XP（独立于总系统）
+    fragmenter.add_speaking_xp(3)
+    
+    # 保存说话XP到配置文件
+    if fragmenter.xp_system:
+        fragmenter.xp_system.set_speaking_xp(fragmenter.speaking_xp)
+
+    # 检查总系统是否允许说话
+    if not status['global_allows_speaking']:
+        print(f"✨ 纯拟声期（总系统不允许说话）")
+        print(f"🔤 破碎级别: {fragmenter.get_fragmentation_description()}")
+        print(f"📊 说话XP: {fragmenter.speaking_xp} | 总系统: 纯拟声")
+        print(f"🎚️ 情感倾向: {'情感主导' if emotion_bias > 0.6 else '平衡' if emotion_bias > 0.4 else '认知主导'} ({emotion_bias:.2f})")
+        return  # 不播放语音，只播放情绪音频
+
+    # 检查破碎文本是否有效
+    if not fragmented_text.strip():
+        print(f"✨ 无有效文本输出")
+        print(f"🔤 破碎级别: {fragmenter.get_fragmentation_description()}")
+        print(f"📊 说话XP: {fragmenter.speaking_xp} | 总系统: 允许说话")
+        print(f"🎚️ 情感倾向: {'情感主导' if emotion_bias > 0.6 else '平衡' if emotion_bias > 0.4 else '认知主导'} ({emotion_bias:.2f})")
+        return
+
+    # 添加停顿效果
+    units = text_to_units(fragmented_text)
     final_text = add_pause_to_text(units)
 
     print(f"✨ 拟声文本: {final_text}")
+    print(f"🔤 破碎级别: {fragmenter.get_fragmentation_description()}")
+    print(f"📊 说话XP: {fragmenter.speaking_xp} | 总系统: {'允许说话' if status['global_allows_speaking'] else '纯拟声'}")
     print(f"🎚️ 情感倾向: {'情感主导' if emotion_bias > 0.6 else '平衡' if emotion_bias > 0.4 else '认知主导'} ({emotion_bias:.2f})")
 
     await speak_stream(final_text, emotion_bias)

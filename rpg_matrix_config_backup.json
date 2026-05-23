@@ -3,7 +3,7 @@
   "growth_branches": {
     "branch_pet_intimacy": {
       "branch_level": 10,
-      "current_xp": 5013,
+      "current_xp": 5009,
       "level_up_thresholds": [
         100,
         300,
@@ -15,7 +15,7 @@
     },
     "branch_human_cognition": {
       "branch_level": 1,
-      "current_xp": 117,
+      "current_xp": 113,
       "level_up_thresholds": [
         150,
         400,
@@ -45,5 +45,6 @@
         "branch_human_cognition": 0.7
       }
     }
-  }
+  },
+  "speaking_xp": 9
 }

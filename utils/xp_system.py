@@ -83,6 +83,10 @@ class XPSystem:
     
     def _init_branches(self):
         """初始化分支数据"""
+        # 确保speaking_xp存在
+        if 'speaking_xp' not in self.config:
+            self.config['speaking_xp'] = 0
+
         if self.BRANCH_PET_INTIMACY not in self.config["growth_branches"]:
             self.config["growth_branches"][self.BRANCH_PET_INTIMACY] = {
                 "branch_level": 1,
@@ -98,6 +102,15 @@ class XPSystem:
                 "level_up_thresholds": [150, 400, 1000],
                 "unlocked_nodes": ["explicit_echo"]
             }
+
+    def get_speaking_xp(self) -> int:
+        """获取说话XP"""
+        return self.config.get('speaking_xp', 0)
+
+    def set_speaking_xp(self, speaking_xp: int):
+        """设置说话XP"""
+        self.config['speaking_xp'] = speaking_xp
+        self._save_config(self.config)
     
     def calculate_base_xp(self, text_length: int, interaction_duration: float = 1.0) -> int:
         """

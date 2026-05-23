@@ -100,10 +100,12 @@ def get_start_option():
             options.append(cognition_save)
             print(f"  {len(options)}. 认知满级存档 ({cognition_save})")
 
-        # 新存档
+        # 预设阶段存档
+        stage_names = ["词组阶段", "短句阶段", "完整句子", "完整测试"]
         for i, save in enumerate(sorted(new_saves), 1):
             options.append(save)
-            print(f"  {len(options)}. 新存档 ({save})")
+            stage_name = stage_names[i-1] if i-1 < len(stage_names) else "新存档"
+            print(f"  {len(options)}. {stage_name}存档 ({save})")
 
         print(f"  {len(options) + 1}. 继续上次进度")
         print(f"  {len(options) + 2}. 从头开始")
@@ -473,7 +475,7 @@ def singing_thread():
 def phase3_singing():
     """阶段3：唱歌跟唱（在单独线程中运行）"""
     print("\n🎵 [阶段3] 唱歌跟唱模式")
-    print("   正在跟唱中... (按 q 键退出)")
+    print("   正在跟唱中...（检测到说话音调自动退出）")
     
     # 设置唱歌的情感倾向
     emotion_bias = calculate_emotion_bias()
@@ -497,6 +499,9 @@ async def main_loop():
     
     # 获取开始选项（加载存档或从头开始）
     get_start_option()
+    
+    # 初始化语法破碎器（加载说话XP）
+    parrot_sys.init_fragmenter(xp_system, memory_matrix)
     
     print("\n👶 婴儿学习说话系统启动！")
     print("=" * 50)
@@ -536,7 +541,7 @@ async def main_loop():
                 if epiphany_sentence:
                     print("\n🌟 [自发性涌现] 突然顿悟！")
                     print(f"   🎯 金句: {epiphany_sentence}")
-                    # 直接播放，绕过语法破碎器
+                    # 通过语法破碎器处理，应用学习曲线
                     emotion_bias = calculate_emotion_bias()
                     await parrot_sys.handle_text(epiphany_sentence, emotion_bias)
                     # 继续下一轮，不等待用户输入
