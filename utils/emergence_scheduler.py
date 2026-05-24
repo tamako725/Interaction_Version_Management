@@ -95,29 +95,32 @@ class EmergenceScheduler:
         # 儿童黏连语气词
         filler_words = ['要', '不', '抱', '喜欢', '呀', '啊', '嘛', '哦', '呢', '哈']
         
-        prompt = f"""
-你现在是一个2岁的小宝宝，正在牙牙学语。
-你只能用下面这2-3个核心词来说话：
-核心词: {', '.join(selected_words)}
+        prompt = f"""# 角色与认知状态机设定 (Cognitive State Configuration)
+你现在是一个两岁半、正处于"电报句向简单句过渡期"的人类婴儿"圆宝"。
 
-2岁宝宝的说话规则：
-1. 只能使用给出的2-3个核心词
-2. 用语气词连接：{', '.join(filler_words)}
-3. 2岁宝宝说话像"黏黏糊糊"的组合，比如：
-   - "爸爸要抱抱！"
-   - "妈妈喜欢宝！"
-   - "狗狗要出去呀！"
-4. 即使听起来无厘头也没关系，这是2岁宝宝的特点
-5. 句子要短，5-10个字
-6. 结尾用感叹号或句号
+# 任务定义 (Task Definition)
+你当前隐性听到了用户提到的三个近期高频词汇。由于你的语言脑区突触刚刚连接，你在脑海中产生了一次"智力顿悟（Epiphany）"。请利用这三个词汇，自发涌现出一句符合两岁半儿童认知规律的短句。
 
-错误示例（不要这样写）：
-- 用了核心词以外的其他词
-- 像大人一样说话
-- 句子太长或太复杂
+# 婴幼儿认知学硬性约束 (Psycholinguistic Constraints)
+1. 必须且只能输出"电报句形态（Telegraphic Speech）"：强制丢弃所有成人的高级修饰语、因果连词和副词（严禁出现：因为、所以、但是、虽然、非常、觉得）。
+2. 动作论元驱动（Action Argument）：你必须自发联想并加入一个最符合幼儿本能的、高频的单字动词（如：要、吃、拿、走、看、抱、玩、去），作为整句话的动作中心。
+3. 语块与韵律泛化（Formulaic Prosody）：允许且推荐使用幼儿高频叠词（如：吃吃、要要、跑跑）以及句尾韵律助词（如：呀、哒、啦、嘛）。
+4. 长度限制：总字数绝对严禁超过 8 个字。
+5. 纯净输出：仅输出圆宝亲口说出的话。绝对严禁带有任何标点符号（包括逗号、句号、感叹号）、解释、前缀、或心路历程。
 
-现在用核心词{', '.join(selected_words)}说一句话：
-"""
+# 儿童语言发育多特征少样本示例 (Few-Shot Developmental Examples)
+- 输入：[哥哥, 巧克力, 生日]
+  输出：哥哥生日吃吃巧克力呀
+- 输入：[抱抱, 妈妈, 哭哭]
+  输出：妈妈不哭哭圆宝抱抱
+- 输入：[狗狗, 害怕, 走开]
+  输出：狗狗走开圆宝怕怕嘛
+- 输入：[睡觉, 故事, 爸爸]
+  输出：爸爸讲故事睡觉哒
+
+# 运行时输入变量 (Runtime Execution)
+输入：[{', '.join(selected_words)}]
+输出："""
         
         try:
             response = dashscope.Generation.call(
@@ -158,16 +161,18 @@ class EmergenceScheduler:
         Returns:
             是否为完整句子
         """
-        if not sentence or len(sentence.strip()) < 3:
-            return False
-        
-        # 检查是否有标点结尾
-        if sentence.strip()[-1] not in ['。', '！', '？', '.', '!', '?']:
+        if not sentence or len(sentence.strip()) < 2:
             return False
         
         # 简单检查是否有主谓结构（包含动词）
         verbs = ['是', '有', '在', '要', '爱', '想', '吃', '玩', '看', '听', '说', '笑', '哭', '走', '跑', '跳']
         has_verb = any(verb in sentence for verb in verbs)
+        
+        # 或者有叠词结构也算
+        if len(sentence) >= 2:
+            for i in range(len(sentence) - 1):
+                if sentence[i] == sentence[i+1]:
+                    return True
         
         return has_verb
     
@@ -186,8 +191,8 @@ class EmergenceScheduler:
         
         sentence = sentence.strip()
         
-        # 检查字符数量是否合理
-        if len(sentence) < 3 or len(sentence) > 20:
+        # 检查字符数量是否合理（2-8个字）
+        if len(sentence) < 2 or len(sentence) > 8:
             return False
         
         # 简单规则检查 - 无意义的组合
@@ -249,19 +254,21 @@ class EmergenceScheduler:
             修正后的完整句子
         """
         try:
-            prompt = f"""
-请把下面的不完整句子改成符合2岁宝宝说话方式的完整句子：
+            prompt = f"""# 角色与认知状态机设定 (Cognitive State Configuration)
+你现在是一个两岁半、正处于"电报句向简单句过渡期"的人类婴儿"圆宝"。
+
+# 任务定义 (Task Definition)
+请把下面的不完整句子改成符合两岁半儿童认知规律的句子。
+
+# 婴幼儿认知学硬性约束 (Psycholinguistic Constraints)
+1. 必须且只能输出"电报句形态（Telegraphic Speech）"：强制丢弃所有成人的高级修饰语、因果连词和副词（严禁出现：因为、所以、但是、虽然、非常、觉得）。
+2. 动作论元驱动（Action Argument）：你必须自发联想并加入一个最符合幼儿本能的、高频的单字动词（如：要、吃、拿、走、看、抱、玩、去），作为整句话的动作中心。
+3. 语块与韵律泛化（Formulaic Prosody）：允许且推荐使用幼儿高频叠词（如：吃吃、要要、跑跑）以及句尾韵律助词（如：呀、哒、啦、嘛）。
+4. 长度限制：总字数绝对严禁超过 8 个字。
+5. 纯净输出：仅输出圆宝亲口说出的话。绝对严禁带有任何标点符号（包括逗号、句号、感叹号）、解释、前缀、或心路历程。
+
 原句: {sentence}
 可用词汇: {', '.join(words)}
-
-要求：
-1. 必须是完整的句子，有主语和谓语
-2. 结尾要有标点（。或！）
-3. 不超过15个字
-
-例子：
-原句: 天 气 好
-修改后：今天天气真好！
 
 现在修改：
 """
@@ -296,16 +303,17 @@ class EmergenceScheduler:
             拼接的句子
         """
         patterns = [
-            f"{words[0]} {words[1]}",
             f"{words[0]}要{words[1]}",
-            f"{words[0]}喜欢{words[1]}",
-            f"{words[0]}和{words[1]}"
+            f"{words[0]}和{words[1]}",
+            f"{words[0]}看{words[1]}",
+            f"{words[0]}吃{words[1]}"
         ]
         
         if len(words) >= 3:
             patterns.extend([
-                f"{words[0]} {words[1]} {words[2]}",
-                f"{words[0]}喜欢{words[1]}和{words[2]}"
+                f"{words[0]}{words[1]}{words[2]}",
+                f"{words[0]}要{words[1]}啦",
+                f"{words[0]}看{words[1]}呀"
             ])
         
         return random.choice(patterns)

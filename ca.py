@@ -240,8 +240,21 @@ async def handle_text(text, emotion_bias: float = 0.5):
     level = fragmenter.speaking_level
     status = fragmenter.get_speaking_status()
 
+    # 根据情感倾向调整说话XP增长速度
+    # 情感主导：学习慢（黏糊撒娇风格，保持童真）
+    # 认知主导：学习快（逻辑清晰风格，进步更快）
+    if emotion_bias > 0.6:
+        # 情感主导：XP增长慢30%
+        xp_gain = int(3 * 0.7)
+    elif emotion_bias < 0.4:
+        # 认知主导：XP增长快30%
+        xp_gain = int(3 * 1.3)
+    else:
+        # 平衡：正常增长
+        xp_gain = 3
+    
     # 增加模仿说话XP（独立于总系统）
-    fragmenter.add_speaking_xp(3)
+    fragmenter.add_speaking_xp(xp_gain)
     
     # 保存说话XP到配置文件
     if fragmenter.xp_system:
