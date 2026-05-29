@@ -50,11 +50,25 @@ from utils.xp_system import XPSystem
 from utils.memory_matrix import DualMemoryMatrix
 from utils.emergence_scheduler import EmergenceScheduler
 
+# 导入云端记忆库
+try:
+    from memory_library import MemoryLibrary
+    CLOUD_MEMORY_AVAILABLE = True
+except ImportError:
+    CLOUD_MEMORY_AVAILABLE = False
+    print("⚠️ 云端记忆库模块不可用，使用本地记忆库")
+
 # 初始化系统
 modality_parser = ModalityParser()
 xp_system = XPSystem()
 memory_matrix = DualMemoryMatrix()
 emergence_scheduler = EmergenceScheduler()
+
+# 云端记忆库实例（如果可用）
+cloud_memory = None
+if CLOUD_MEMORY_AVAILABLE:
+    cloud_memory = MemoryLibrary()
+    print(f"☁️ 云端记忆库状态: {'已启用' if cloud_memory.config['memory']['Enable'] else '未启用'}")
 
 # ===== 唱歌检测配置 =====
 SINGING_THRESHOLD = 0.10  # 唱歌音量阈值
@@ -370,10 +384,18 @@ async def phase2_mixed(text, tool_type):
             target_word = match.group(2)
             memory_matrix.add_explicit_word(target_word, weight=3)
             print(f"📝 显性记忆: 学习词汇 '{target_word}'")
+            
+            # 同步到云端显性记忆库
+            if cloud_memory and cloud_memory.config['memory']['Enable']:
+                cloud_memory.save_explicit(target_word, category="显性教学")
     else:
         # 隐性旁听：构建词汇共现矩阵
         memory_matrix.add_implicit_text(text)
         print(f"🔍 隐性记忆: 累积词汇共现")
+        
+        # 同步到云端隐性记忆库
+        if cloud_memory and cloud_memory.config['memory']['Enable']:
+            cloud_memory.save_implicit(text, category="隐性旁听")
     
     # 随机选择回应方式
     if random.random() < speak_prob:
@@ -434,8 +456,16 @@ async def phase3_comprehensive(text, tool_type):
             target_word = match.group(2)
             memory_matrix.add_explicit_word(target_word, weight=2)
             print(f"📝 显性记忆: 强化词汇 '{target_word}'")
+            
+            # 同步到云端显性记忆库
+            if cloud_memory and cloud_memory.config['memory']['Enable']:
+                cloud_memory.save_explicit(target_word, category="显性教学")
     else:
         memory_matrix.add_implicit_text(text)
+        
+        # 同步到云端隐性记忆库
+        if cloud_memory and cloud_memory.config['memory']['Enable']:
+            cloud_memory.save_implicit(text, category="隐性旁听")
     
     # 随机选择回应方式
     speak_prob = get_speaking_probability()
@@ -541,9 +571,9 @@ async def main_loop():
                 if epiphany_sentence:
                     print("\n🌟 [自发性涌现] 突然顿悟！")
                     print(f"   🎯 金句: {epiphany_sentence}")
-                    # 通过语法破碎器处理，应用学习曲线
+                    # 通过语法破碎器处理（自主涌现模式：先进行词义降维）
                     emotion_bias = calculate_emotion_bias()
-                    await parrot_sys.handle_text(epiphany_sentence, emotion_bias)
+                    await parrot_sys.handle_text(epiphany_sentence, emotion_bias, mode="emergence")
                     # 继续下一轮，不等待用户输入
                     continue
             
@@ -583,6 +613,11 @@ async def main_loop():
                 print("   [旁听模式] 检测到非对话内容，记录隐性记忆")
                 # 旁听模式也要记录词汇到隐性记忆库
                 memory_matrix.add_implicit_text(text)
+                
+                # 同步到云端隐性记忆库（如果启用）
+                if cloud_memory and cloud_memory.config['memory']['Enable']:
+                    cloud_memory.save_implicit(text, category="隐性旁听")
+                
                 # 分配经验值
                 xp_result = xp_system.allocate_xp(tool_type, text)
                 print(f"   XP +{xp_result['base_xp']} (情感+{xp_result['branch_pet_intimacy']}, 认知+{xp_result['branch_human_cognition']})")

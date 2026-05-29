@@ -1,6 +1,9 @@
 # 配置文件（包含敏感信息）
 config.py
 
+# 记忆库配置
+memory_library/config.json
+
 # Python编译文件
 __pycache__/
 *.pyc
@@ -33,7 +36,6 @@ learning_progress.dat
 saves/
 
 # CosyVoice 相关
-memory_library/
 CosyVoice/
 checkpoints/CosyVoice/
 pretrained_models/
@@ -56,3 +58,5 @@ SUMMARY.md
 
 # 论文文档（本地编写）
 论文_拟声系统_完整转换.md
+
+# 批量生成的TTS音频

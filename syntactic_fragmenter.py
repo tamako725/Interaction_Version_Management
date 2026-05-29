@@ -2,10 +2,29 @@
 动态语法破碎器 (Syntactic Fragmenter)
 根据婴儿学习说话阶段，将完美文本破碎成符合认知发展的输出
 独立的模仿说话XP系统，遵从总系统的大开关
+
+核心改进：在破碎之前先进行词义降维（支持大模型降维）
+例如："黄河之水天上来" → "河河天上来啦" → 再进行破碎
 """
 import random
 import re
+import os
 from typing import List, Dict, Tuple
+
+try:
+    import dashscope
+    DASHSCOPE_AVAILABLE = True
+except ImportError:
+    DASHSCOPE_AVAILABLE = False
+    print("⚠️ dashscope未安装，大模型词义降维功能不可用")
+
+try:
+    from config import QIANWEN_API_KEY
+    HAS_API_KEY = True
+except ImportError:
+    HAS_API_KEY = False
+    QIANWEN_API_KEY = None
+    print("⚠️ 无法导入QIANWEN_API_KEY，大模型词义降维功能不可用")
 
 # 助词和连词列表
 STOPWORDS = {
@@ -16,6 +35,51 @@ STOPWORDS = {
     '能', '要', '想', '知', '道', '说', '看', '来', '去', '把',
     '被', '让', '给', '跟', '对', '从', '到', '向', '往', '比'
 }
+
+# 动词→叠词映射表（婴儿语特色）
+VERB_REDUP = {
+    "吃": "吃吃", "抱": "抱抱", "玩": "玩玩", "看": "看看",
+    "走": "走走", "跑": "跑跑", "睡": "睡睡", "喝": "喝喝",
+    "要": "要要", "亲": "亲亲", "摸": "摸摸", "拍": "拍拍",
+    "听": "听听", "说": "说说", "笑": "笑笑", "哭": "哭哭",
+    "跳": "跳跳", "唱": "唱唱", "学": "学学", "念": "念念",
+    "来": "来来", "去": "去去", "上": "上上", "下": "下下",
+    "吃": "吃吃", "拿": "拿拿", "放": "放放", "开": "开开",
+    "关": "关关", "写": "写写", "画": "画画", "洗": "洗洗",
+    "穿": "穿穿", "脱": "脱脱", "坐": "坐坐", "站": "站站",
+    "飞": "飞飞", "游": "游游", "爬": "爬爬", "走": "走走"
+}
+
+# 常见名词（婴儿认知范围内）
+COMMON_NOUNS = {
+    "妈妈", "爸爸", "姐姐", "哥哥", "妹妹", "弟弟",
+    "宝宝", "圆宝", "宝贝", "乖乖",
+    "糖糖", "饼干", "牛奶", "饭饭", "水水", "巧克力", "蛋糕",
+    "猫猫", "狗狗", "小鸟", "鱼鱼", "兔兔", "熊熊",
+    "太阳", "月亮", "星星", "云", "天", "雨", "雪",
+    "车车", "球球", "书书", "玩具", "积木",
+    "河", "水", "山", "花", "草", "树", "风"
+}
+
+# 经典诗句/成语的婴儿语转换规则
+CLASSIC_PHRASES = {
+    "黄河之水天上来": "河河水水天上来啦",
+    "白日依山尽": "日依山山尽啦",
+    "床前明月光": "床前明月光光",
+    "举头望明月": "举头望月月",
+    "低头思故乡": "低头思思乡",
+    "春眠不觉晓": "春眠不觉晓",
+    "处处闻啼鸟": "处处闻鸟鸟",
+    "夜来风雨声": "夜来风雨声",
+    "花落知多少": "花落知多少少",
+    "离离原上草": "离离原上草草",
+    "一岁一枯荣": "一岁一枯荣",
+    "野火烧不尽": "野火烧不尽",
+    "春风吹又生": "春风吹生生",
+}
+
+# 语气词
+PARTICLES = ["呀", "啦", "哦", "呢", "吧"]
 
 class SyntacticFragmenter:
     def __init__(self, memory_matrix=None, xp_system=None):
@@ -35,6 +99,11 @@ class SyntacticFragmenter:
         except ImportError:
             self.use_jieba = False
             print("⚠️ jieba未安装，使用简单分词方案")
+
+        # 大模型降维配置
+        self.llm_available = DASHSCOPE_AVAILABLE and HAS_API_KEY
+        if self.llm_available:
+            dashscope.api_key = QIANWEN_API_KEY
 
     def load_speaking_xp(self, config: dict):
         """从配置文件加载说话XP"""
@@ -106,6 +175,177 @@ class SyntacticFragmenter:
         # 再检查说话XP是否达到最低要求
         return self.speaking_level >= 1
 
+    def llm_semantic_reduction(self, text: str) -> str:
+        """
+        使用大模型进行词义降维：将复杂句子转换为婴儿能理解的简单句子
+        
+        Args:
+            text: 输入文本
+        Returns:
+            婴儿语版本的句子
+        """
+        if not self.llm_available:
+            print("⚠️ 大模型不可用，使用规则降维")
+            return self._semantic_reduction(text)
+        
+        if not text or not text.strip():
+            return text
+        
+        prompt = f"""你是一个正在学习说话的婴儿语言教练。请将以下句子转换为符合婴儿认知的简单语言。
+
+要求：
+1. 只保留核心实词（名词、动词、形容词）
+2. 将动词转换为叠词形式（如"吃"→"吃吃"，"来"→"来来"）
+3. 将名词转换为婴儿语形式（如"河"→"河河"，"水"→"水水"）
+4. 保留句子最基本的动作和对象
+5. 可以添加简单的语气词（呀、啦、哦、呢、吧）
+6. 只返回转换后的句子，不要其他解释
+
+例子：
+- "黄河之水天上来" → "河河水水天上来啦"
+- "姐姐抱抱圆宝" → "姐姐抱抱圆宝呀"
+- "我要吃巧克力" → "要吃吃巧克力啦"
+
+请转换这句话：{text}
+
+转换结果："""
+
+        try:
+            response = dashscope.Generation.call(
+                model="qwen-plus",
+                messages=[
+                    {"role": "system", "content": "你是一个婴儿语言教练，擅长将复杂句子简化为婴儿能理解的语言。"},
+                    {"role": "user", "content": prompt}
+                ],
+                result_format='message',
+                temperature=0.3,
+                max_tokens=100
+            )
+            
+            if response and response.get('output'):
+                result = response['output']['choices'][0]['message']['content']
+                result = result.strip()
+                print(f"🤖 大模型降维: {text} → {result}")
+                return result
+            else:
+                print(f"⚠️ 大模型返回异常，使用规则降维")
+                return self._semantic_reduction(text)
+                
+        except Exception as e:
+            print(f"❌ 大模型调用失败: {e}，使用规则降维")
+            return self._semantic_reduction(text)
+    
+    def _semantic_reduction(self, text: str) -> str:
+        """
+        词义降维：将复杂句子转换为婴儿能理解的简单句子
+        
+        核心逻辑：
+        1. 检查是否为经典诗句，直接使用预设转换
+        2. 提取核心实词（名词、动词）
+        3. 将动词转换为叠词形式
+        4. 将名词转换为婴儿语形式（如"河"→"河河"）
+        5. 简化复杂词汇
+        6. 添加语气词
+        
+        示例：
+        "黄河之水天上来" → "河河水水天上来啦"
+        "和我说黄河之水天上来" → "说说河河水水天上来啦"
+        """
+        if not text or not text.strip():
+            return text
+        
+        # 首先检查是否为经典诗句
+        for classic, baby_version in CLASSIC_PHRASES.items():
+            if classic in text:
+                # 如果是经典诗句的引用，返回婴儿语版本
+                if text == classic:
+                    return baby_version
+                # 如果是"和我说..."形式，添加动词
+                elif classic in text:
+                    # 检查是否有"说"相关的动词
+                    if "说" in text or "念" in text or "读" in text:
+                        return "说说" + baby_version
+                    return baby_version
+        
+        words = self._tokenize(text)
+        reduced_words = []
+        
+        for word in words:
+            # 跳过停用词
+            if word in STOPWORDS:
+                continue
+            
+            # 检查是否为动词，转换为叠词
+            if word in VERB_REDUP:
+                reduced_words.append(VERB_REDUP[word])
+                continue
+            
+            # 检查是否为常见名词，转换为婴儿语形式
+            if word in COMMON_NOUNS:
+                # 单字名词转换为叠词（如"河"→"河河"）
+                if len(word) == 1:
+                    reduced_words.append(word + word)
+                else:
+                    reduced_words.append(word)
+                continue
+            
+            # 检查词中是否包含常见名词或动词
+            found = False
+            for noun in COMMON_NOUNS:
+                if noun in word and len(noun) > 0:
+                    # 如果词中包含常见名词，提取该名词
+                    if len(noun) == 1:
+                        reduced_words.append(noun + noun)
+                    else:
+                        reduced_words.append(noun)
+                    found = True
+                    break
+            if found:
+                continue
+            
+            # 检查词中是否包含动词
+            for verb in VERB_REDUP:
+                if verb in word and len(verb) > 0:
+                    reduced_words.append(VERB_REDUP[verb])
+                    found = True
+                    break
+            if found:
+                continue
+            
+            # 对于其他词汇，尝试提取单字
+            if len(word) > 1:
+                # 优先保留有意义的单字
+                chars = list(word)
+                for char in chars:
+                    if char in VERB_REDUP:
+                        reduced_words.append(VERB_REDUP[char])
+                        found = True
+                        break
+                    elif char in COMMON_NOUNS:
+                        reduced_words.append(char + char)
+                        found = True
+                        break
+                if not found:
+                    # 如果没有找到有意义的单字，保留整个词（可能是专有名词）
+                    reduced_words.append(word)
+            else:
+                # 单字直接保留
+                reduced_words.append(word)
+        
+        # 组合句子
+        result = ''.join(reduced_words)
+        
+        # 如果句子太短，尝试保留更多信息
+        if len(result) < 2 and len(text) > 4:
+            # 当降维后句子太短时，保留原文的关键部分
+            result = text[:4]
+        
+        # 如果句子长度合适，添加语气词
+        if 2 <= len(result) <= 15 and random.random() < 0.7:
+            result += random.choice(PARTICLES)
+        
+        return result
+    
     def update_learned_vocabulary(self):
         """从记忆库更新已学词汇"""
         if self.memory_matrix is None:
@@ -466,13 +706,27 @@ class SyntacticFragmenter:
 
         return '，'.join(groups)
 
-    def fragment(self, text: str) -> str:
+    def fragment(self, text: str, mode: str = "normal") -> str:
         """
         主函数：对输入文本进行破碎处理
         返回符合当前学习阶段的破碎文本
+        
+        Args:
+            text: 输入文本
+            mode: 模式（"normal"普通模式 | "imitation"模仿说话 | "emergence"自主涌现）
+                  模仿说话和自主涌现模式会先进行词义降维
         """
         if not text or not text.strip():
             return text
+
+        # 模仿说话和自主涌现模式：先进行词义降维
+        if mode in ["imitation", "emergence"]:
+            # 优先使用大模型降维，如果不可用则使用规则降维
+            if self.llm_available:
+                text = self.llm_semantic_reduction(text)
+            else:
+                text = self._semantic_reduction(text)
+            print(f"🔹 词义降维结果: {text}")
 
         self.update_learned_vocabulary()
 

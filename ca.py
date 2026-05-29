@@ -222,19 +222,20 @@ def listen_once():
 
 
 # ========= 7. 主处理 =========
-async def handle_text(text, emotion_bias: float = 0.5):
+async def handle_text(text, emotion_bias: float = 0.5, mode: str = "imitation"):
     """
-    主处理函数，支持情感倾向参数
+    主处理函数，支持情感倾向参数和破碎模式
 
     Args:
         text: 用户输入文本
         emotion_bias: 情感倾向度 (0.0=认知主导, 1.0=情感主导)
+        mode: 破碎模式（"imitation"模仿说话 | "emergence"自主涌现 | "normal"普通）
     """
     text = normalize_text(text)
     print(f"🧠 处理后文本: {text}")
 
-    # 使用语法破碎器处理文本
-    fragmented_text = fragmenter.fragment(text)
+    # 使用语法破碎器处理文本（根据模式决定是否进行词义降维）
+    fragmented_text = fragmenter.fragment(text, mode=mode)
 
     # 获取当前破碎级别
     level = fragmenter.speaking_level
