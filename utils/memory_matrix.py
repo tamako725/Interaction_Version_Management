@@ -18,30 +18,73 @@ except ImportError:
     USE_JIEBA = False
     print("⚠️ jieba未安装，使用简单分词方案")
 
+# 常用双字词表（优先匹配）
+COMMON_BIGRAMS = {
+    "圆宝", "宝贝", "宝宝", "乖乖",
+    "今天", "明天", "昨天", "早上", "晚上", "中午", "下午", "上午",
+    "公园", "家里", "学校", "商店", "医院", "银行",
+    "爸爸", "妈妈", "哥哥", "姐姐", "弟弟", "妹妹", "爷爷", "奶奶",
+    "狗狗", "猫猫", "小鸟", "小鱼", "小鸭", "兔子",
+    "吃饭", "睡觉", "喝水", "走路", "跑步", "玩耍", "哭哭", "笑", "笑",
+    "喜欢", "快乐", "开心", "高兴", "难受", "害怕", "生气",
+    "糖糖", "饼干", "牛奶", "水水", "巧克力", "蛋糕",
+    "太阳", "月亮", "星星", "天空", "白云", "大雨", "小雨",
+    "汽车", "火车", "飞机", "船", "自行车",
+    "花园", "草地", "大树", "小花", "小草",
+    "足球", "篮球", "玩具", "积木", "图书", "故事",
+    "电视", "手机", "电脑", "游戏",
+    "上学", "放学", "回家", "出门", "回来",
+    "漂亮", "可爱", "好听", "好看", "好吃", "好玩",
+    "不要", "不能", "可以", "好的", "行", "不行",
+    "什么", "怎么", "为什么", "哪里", "谁", "几",
+    "这个", "那个", "一个", "两个",
+    "周五", "周六", "周日", "周一", "周二", "周三", "周四",
+}
+
 def _simple_tokenize(text: str) -> List[str]:
     """
     简单分词回退方案（当jieba不可用时）
-    基于中文字符边界进行简单分词
+    基于双字词表+最长匹配的中文分词
     """
     words = []
-    current_word = ""
-    
-    for char in text:
+    i = 0
+    text_len = len(text)
+
+    while i < text_len:
+        char = text[i]
+
         if '\u4e00' <= char <= '\u9fff':  # 中文字符
-            if current_word:
-                words.append(current_word)
-                current_word = ""
-            words.append(char)
+            matched = False
+            # 尝试匹配双字词（优先）
+            if i + 1 < text_len:
+                bigram = text[i:i+2]
+                if bigram in COMMON_BIGRAMS:
+                    words.append(bigram)
+                    i += 2
+                    matched = True
+            # 尝试匹配三字词
+            if not matched and i + 2 < text_len:
+                trigram = text[i:i+3]
+                if trigram in COMMON_BIGRAMS:
+                    words.append(trigram)
+                    i += 3
+                    matched = True
+            # 无法匹配，作为单字
+            if not matched:
+                words.append(char)
+                i += 1
         elif char.isalnum():
-            current_word += char
-        else:
+            # 收集连续字母数字
+            current_word = ""
+            while i < text_len and text[i].isalnum():
+                current_word += text[i]
+                i += 1
             if current_word:
                 words.append(current_word)
-                current_word = ""
-    
-    if current_word:
-        words.append(current_word)
-    
+        else:
+            # 标点符号，跳过
+            i += 1
+
     return words
 
 

@@ -129,38 +129,52 @@ def analyze_emotion(text):
         return None
 
 def play_emotion_audio(emotion):
-    """根据情绪播放对应音频"""
+    """根据情绪播放对应音频（从DATA和generated_tones目录随机选择）"""
     if emotion not in EMOTION_MAPPING:
         print(f"未找到对应情绪 '{emotion}' 的音频，使用默认情绪 'calmness'")
         emotion = "calmness"
 
-    emotion_dir = os.path.join(AUDIO_DIR, EMOTION_MAPPING[emotion])
-
-    if not os.path.exists(emotion_dir):
-        print(f"情绪目录 '{emotion_dir}' 不存在，使用默认情绪目录 'Calmness'")
-        emotion_dir = os.path.join(AUDIO_DIR, "Calmness")
-
-    audio_files = [f for f in os.listdir(emotion_dir) if f == '3.wav']
-    if not audio_files:
-        print(f"情绪目录 '{emotion_dir}' 中没有3.wav文件，尝试使用其他目录")
-        calm_dir = os.path.join(AUDIO_DIR, "Calmness")
-        if os.path.exists(calm_dir):
-            audio_files = [f for f in os.listdir(calm_dir) if f == '3.wav']
-            if audio_files:
-                emotion_dir = calm_dir
-            else:
-                print("所有目录中都没有3.wav文件")
-                return
-        else:
-            print("Calmness目录不存在")
-            return
-
-    selected_audio = audio_files[0]
-    audio_path = os.path.join(emotion_dir, selected_audio)
+    emotion_name = EMOTION_MAPPING[emotion]
+    
+    # 定义两个音频目录（使用固定名称，便于重制）
+    generated_dir = os.path.join(os.path.dirname(AUDIO_DIR), "generated_tones")
+    data_dir = AUDIO_DIR
+    
+    # 收集所有可用的音频文件（两个目录合并，支持mp3和wav）
+    all_audio_files = []
+    
+    # 从 generated_tones 目录收集（主要是mp3）
+    emotion_dir = os.path.join(generated_dir, emotion_name)
+    if os.path.exists(emotion_dir):
+        audio_files = [os.path.join(emotion_dir, f) for f in os.listdir(emotion_dir) if f.endswith('.mp3') or f.endswith('.wav')]
+        all_audio_files.extend(audio_files)
+    
+    # 从 DATA 目录收集（主要是wav）
+    emotion_dir = os.path.join(data_dir, emotion_name)
+    if os.path.exists(emotion_dir):
+        audio_files = [os.path.join(emotion_dir, f) for f in os.listdir(emotion_dir) if f.endswith('.mp3') or f.endswith('.wav')]
+        all_audio_files.extend(audio_files)
+    
+    # 如果没有找到音频，尝试默认情绪
+    if not all_audio_files:
+        print(f"未找到情绪 '{emotion_name}' 的音频，尝试默认情绪 'Calmness'")
+        # 从两个目录的 Calmness 收集
+        for base_dir in [generated_dir, data_dir]:
+            calm_dir = os.path.join(base_dir, "Calmness")
+            if os.path.exists(calm_dir):
+                audio_files = [os.path.join(calm_dir, f) for f in os.listdir(calm_dir) if f.endswith('.mp3') or f.endswith('.wav')]
+                all_audio_files.extend(audio_files)
+    
+    if not all_audio_files:
+        print("所有目录中都没有找到音频文件")
+        return
+    
+    # 随机选择一个音频（所有音频概率一致）
+    selected_audio_path = random.choice(all_audio_files)
 
     try:
-        pygame.mixer.music.load(audio_path)
-        print(f"正在播放: {audio_path}")
+        pygame.mixer.music.load(selected_audio_path)
+        print(f"正在播放: {selected_audio_path}")
         pygame.mixer.music.play()
         while pygame.mixer.music.get_busy():
             pygame.time.Clock().tick(10)

@@ -63,29 +63,39 @@ class EmergenceScheduler:
                 return default_config
         return default_config
     
-    def _generate_epiphany_sentence(self, words: List[str], recent_words: List[str] = None) -> Optional[str]:
+    def _generate_epiphany_sentence(self, words: List[str], memory_matrix, recent_words: List[str] = None) -> Optional[str]:
         """
         使用大模型生成顿悟句子
-        
+
         Args:
             words: 成熟词汇列表
+            memory_matrix: 记忆矩阵实例（用于获取共现词）
             recent_words: 最近使用的词汇列表（用于话题时效性）
-        
+
         Returns:
             生成的句子，如果失败则返回None
         """
         if len(words) < 2:
             return None
-        
-        # 优先选择2-3个最近使用的词汇（话题时效性）
-        if recent_words:
-            # 从最近词汇中选择一部分
-            recent_candidates = [w for w in words if w in recent_words]
-            if len(recent_candidates) >= 2:
-                # 只选2-3个最近词汇
-                num_recent = min(3, len(recent_candidates))
-                selected_recent = random.sample(recent_candidates, num_recent)
-                selected_words = selected_recent
+
+        # 基于共现关系选择语义相关的词汇
+        if recent_words and len(recent_words) >= 2:
+            # 从最近词汇中选择一个作为种子
+            seed_word = recent_words[0] if recent_words else random.choice(words)
+
+            # 获取该词的共现词（语义相关）
+            cooccurrence_words = memory_matrix.get_implicit_cooccurrence(seed_word, top_k=5)
+            if cooccurrence_words:
+                # 选择共现词中频次最高的2-3个
+                selected_words = [seed_word]
+                for word, score in cooccurrence_words[:2]:
+                    if word != seed_word:
+                        selected_words.append(word)
+                if len(selected_words) < 3 and len(words) > 3:
+                    # 添加一个随机词来凑够3个
+                    other_words = [w for w in words if w not in selected_words]
+                    if other_words:
+                        selected_words.append(random.choice(other_words))
             else:
                 selected_words = random.sample(words, min(3, len(words)))
         else:
@@ -343,8 +353,8 @@ class EmergenceScheduler:
         recent_words = memory_matrix.get_recent_words(seconds=300)  # 最近5分钟的词汇
         
         if len(mature_words) >= self.config["stage_2_cognitive_twin_track"]["min_mature_words"]:
-            # 尝试生成涌现句子（传递最近词汇）
-            sentence = self._generate_epiphany_sentence(mature_words, recent_words)
+            # 尝试生成涌现句子（传递记忆矩阵用于共现查询）
+            sentence = self._generate_epiphany_sentence(mature_words, memory_matrix, recent_words)
             if sentence:
                 # 使用栈结构：新句子插入到前面（最新的优先播放）
                 self.epiphany_buffer.insert(0, sentence)

@@ -71,10 +71,8 @@ class BatchTTSGenerator:
     def __init__(self, output_dir: str = ".", tts_engine: str = "edge"):
         import datetime
         self.tts_engine = tts_engine
-        
-        # 创建带时间戳的新文件夹（与DATA平级）
-        timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-        self.output_dir = Path(output_dir) / f"generated_tones_{timestamp}"
+        # 使用固定名称的输出目录，便于重复生成（会覆盖旧内容）
+        self.output_dir = Path(output_dir) / "generated_tones"
         self.output_dir.mkdir(parents=True, exist_ok=True)
         
         # 初始化TTS引擎
@@ -90,7 +88,7 @@ class BatchTTSGenerator:
         else:
             raise ValueError(f"未知的TTS引擎: {tts_engine}")
     
-    def load_emotion_tones(self, json_path: str = "DATA/emotion_tones.json") -> Dict:
+    def load_emotion_tones(self, json_path: str = "emotion_tones.json") -> Dict:
         """加载情绪语气词配置"""
         with open(json_path, 'r', encoding='utf-8') as f:
             data = json.load(f)
@@ -223,8 +221,8 @@ async def main():
                        default="edge", help="TTS引擎 (默认: edge)")
     parser.add_argument("--voice", "-v", default="xiaoyi", 
                        help="音色名称 (默认: xiaoyi)")
-    parser.add_argument("--output", "-o", default="DATA", 
-                       help="输出目录 (默认: DATA)")
+    parser.add_argument("--output", "-o", default=".", 
+                       help="输出目录 (默认: 当前目录)")
     parser.add_argument("--emotions", "-E", nargs="+", 
                        help="只生成指定情绪，如: Amusement Sadness")
     parser.add_argument("--pitch", "-p", default="+0%",
