@@ -62,29 +62,47 @@ class ModalityParser:
     def _classify_with_llm(self, text: str) -> dict:
         """使用大模型进行沟通模态分类"""
         prompt = f"""
-你是一个交互模式分析专家，负责分析用户与AI助手"元宝"的对话，判断用户的沟通意图。
+你是一个交互模式分析专家，负责分析用户与AI婴儿"圆宝"的对话，判断用户的沟通意图。
+
+圆宝的自我称呼：圆宝、元宝、宝宝
+用户称呼圆宝：姐姐（用户是女性，称呼圆宝为"姐姐"是不对的，圆宝是婴儿）
 
 请你根据以下规则对用户输入进行分类：
 
-三种交互类型：
-1. 音调拟态流 (tool_vocal_motherese)：纯语气逗弄，缺乏实质性词汇，包含大量长元音和叹词
-   - 例子："啊~、小宝贝、乖~、哇、哦、嗯、么么哒"
-   - 特征：高基频、情感表达为主，无明确教导意图
+【优先级1 - 称呼检测】如果文本包含圆宝的称呼（圆宝、元宝、宝宝），则不是旁听流：
+- "圆宝我们去玩" → 对圆宝说话，拟声流或显性流
+- "元宝真棒" → 对圆宝说话，音调拟态流
 
-2. 显性教学流 (tool_explicit_teaching)：强指向教导，包含祈使指令
-   - 例子："叫爸爸、说巧克力、读古诗、跟我学、重复"
-   - 特征：包含"叫、说、读、跟、学、重复"等命令词，高频次重复词汇
+【优先级2 - 成人话题检测】如果文本明显是成人对话/工作话题，则是旁听流：
+- "我们这个报表交了吗" → 成人工作话题，旁听流
+- "明天开会记得带资料" → 成人工作话题，旁听流
+- "他说今天不来了" → 第三方对话，旁听流
 
-3. 隐性旁听流 (tool_ambient_eavesdropping)：用户与他人的对话，不是对元宝说话
-   - 例子："明天天气真好、我要去吃饭了、他说的对"
-   - 特征：陈述句，描述日常，没有针对元宝的交互意图
+【优先级3 - 情感自语检测】如果文本是情感表达（即使没有称呼圆宝），则需要共情：
+- "我好累呀" → 自言自语情感表达，需要共情，音调拟态流
+- "今天好开心" → 分享情感，音调拟态流
+- "我真笨" → 自我评价，音调拟态流
 
-请输出JSON格式结果，包含以下字段：
-- tool_type: 工具类型，值为 "tool_vocal_motherese"、"tool_explicit_teaching" 或 "tool_ambient_eavesdropping"
-- confidence: 置信度，0-1之间的浮点数
-- is_eavesdropping: 是否为旁听模式，true或false
-- emotion_weight: 情感属性权重（0-1，音调拟态流接近1）
-- cognition_weight: 认知属性权重（0-1，显性教学流接近1）
+【优先级4 - 教导指令检测】如果文本是明确教导，则是显性教学流：
+- "叫爸爸" → 显性教学
+- "说巧克力" → 显性教学
+- "跟我学" → 显性教学
+
+【优先级5 - 模糊情况】"我们+X"句式需要结合内容判断：
+- "我们去公园玩吧" → 可能是对家人说也可能是对圆宝说，三种都有可能，根据X判断
+- "我们吃饭吧" → 结合"吃"这种圆宝会感兴趣的话题，可能不是旁听
+
+【优先级6 - 无指向对话】简单陈述句且无情感词，可能是旁听：
+- "今天天气真好" → 旁听流
+- "明天要下雨了" → 旁听流
+
+三种交互类型定义：
+1. 音调拟态流 (tool_vocal_motherese)：纯语气逗弄或情感共情，包含大量长元音、叹词、情感表达
+2. 显性教学流 (tool_explicit_teaching)：强指向教导，包含祈使指令如"叫、说、读、跟、学"
+3. 隐性旁听流 (tool_ambient_eavesdropping)：用户与他人的对话，不是对圆宝说话
+
+请输出JSON格式结果：
+{{"tool_type": "工具类型", "confidence": 置信度, "is_eavesdropping": true/false, "emotion_weight": 0-1, "cognition_weight": 0-1}}
 
 用户输入：{text}
 """
@@ -114,19 +132,61 @@ class ModalityParser:
     def _fallback_classify(self, text: str) -> dict:
         """简单规则匹配的回退分类"""
         text = text.strip()
-        
-        # 检测显性教学流（包含命令词）
+
+        yuanbao_names = ['圆宝', '元宝', '宝宝', '宝贝', '小宝贝']
+        has_yuanbao_name = any(name in text for name in yuanbao_names)
+
+        adult_topics = ['报表', '开会', '会议', '老板', '同事', '客户', '工作', '项目', '方案', '合同', '面试', '辞职', '工资', '预算']
+        has_adult_topic = any(topic in text for topic in adult_topics)
+
         command_words = ['叫', '说', '读', '跟', '学', '重复', '念', '唱', '背']
         has_command = any(word in text for word in command_words)
-        
-        # 检测音调拟态流（感叹词、语气词）
-        motherese_patterns = ['~', '啊', '哦', '嗯', '哇', '呀', '呢', '么', '嘛', '宝贝', '乖']
-        has_motherese = sum(1 for p in motherese_patterns if p in text) >= 2
-        
-        # 检测旁听流（长句子、陈述句）
-        is_long_text = len(text) > 20
-        has_he_she = '他' in text or '她' in text or '他们' in text or '她们' in text
-        
+
+        emotion_words = ['累', '开心', '难过', '生气', '害怕', '累', '困', '高兴', '伤心', '开心', '好累', '真棒', '好笨', '烦']
+        has_emotion = any(word in text for word in emotion_words)
+
+        motherese_patterns = ['~', '啊', '哦', '嗯', '哇', '呀', '呢', '么', '嘛']
+        has_motherese_sound = sum(1 for p in motherese_patterns if p in text) >= 1
+
+        third_person = ['他', '她', '他们', '她们', '它']
+        has_third_person = any(p in text for p in third_person)
+
+        if has_yuanbao_name and not has_adult_topic:
+            if has_command:
+                return {
+                    'tool_type': self.TOOL_EXPLICIT_TEACHING,
+                    'confidence': 0.9,
+                    'is_eavesdropping': False,
+                    'emotion_weight': 0.2,
+                    'cognition_weight': 0.8
+                }
+            else:
+                return {
+                    'tool_type': self.TOOL_VOCAL_MOTHERESE,
+                    'confidence': 0.85,
+                    'is_eavesdropping': False,
+                    'emotion_weight': 0.7,
+                    'cognition_weight': 0.3
+                }
+
+        if has_adult_topic or has_third_person:
+            return {
+                'tool_type': self.TOOL_AMBIENT_EAVESDROPPING,
+                'confidence': 0.85,
+                'is_eavesdropping': True,
+                'emotion_weight': 0.2,
+                'cognition_weight': 0.8
+            }
+
+        if has_emotion and not has_adult_topic:
+            return {
+                'tool_type': self.TOOL_VOCAL_MOTHERESE,
+                'confidence': 0.8,
+                'is_eavesdropping': False,
+                'emotion_weight': 0.9,
+                'cognition_weight': 0.1
+            }
+
         if has_command:
             return {
                 'tool_type': self.TOOL_EXPLICIT_TEACHING,
@@ -135,31 +195,33 @@ class ModalityParser:
                 'emotion_weight': 0.1,
                 'cognition_weight': 0.9
             }
-        elif has_motherese:
+
+        if has_motherese_sound:
             return {
                 'tool_type': self.TOOL_VOCAL_MOTHERESE,
-                'confidence': 0.8,
+                'confidence': 0.75,
                 'is_eavesdropping': False,
                 'emotion_weight': 0.8,
                 'cognition_weight': 0.2
             }
-        elif is_long_text or has_he_she:
+
+        is_long_text = len(text) > 20
+        if is_long_text and not has_emotion:
             return {
                 'tool_type': self.TOOL_AMBIENT_EAVESDROPPING,
-                'confidence': 0.75,
+                'confidence': 0.7,
                 'is_eavesdropping': True,
                 'emotion_weight': 0.3,
                 'cognition_weight': 0.7
             }
-        else:
-            # 默认视为普通对话（非旁听）
-            return {
-                'tool_type': self.TOOL_EXPLICIT_TEACHING,
-                'confidence': 0.6,
-                'is_eavesdropping': False,
-                'emotion_weight': 0.5,
-                'cognition_weight': 0.5
-            }
+
+        return {
+            'tool_type': self.TOOL_VOCAL_MOTHERESE,
+            'confidence': 0.6,
+            'is_eavesdropping': False,
+            'emotion_weight': 0.5,
+            'cognition_weight': 0.5
+        }
     
     def get_tool_name(self, tool_type: str) -> str:
         """获取工具类型的中文名称"""
