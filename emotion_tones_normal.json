@@ -1,0 +1,225 @@
+{
+  "emotion_tones": {
+    "Relief": {
+      "description": "Relief emotion tones",
+      "tones": [
+        "呼啊~喔...",
+        "呼噜噜~帕呀嘛~呼吸~~",
+        "嗯嘛~呼...呜呜~~"
+      ]
+    },
+    "Sadness": {
+      "description": "Sadness emotion tones",
+      "tones": [
+        "呜呜~唔呃...",
+        "呜哇哇~吧唧吧唧~呜呜姆...",
+        "唔~嘤嘤嘤..."
+      ]
+    },
+    "Satisfaction": {
+      "description": "Satisfaction emotion tones",
+      "tones": [
+        "嗯~哼哼呀~",
+        "嗷呜咪呀~哈达~嗯嘛米~",
+        "啊~哈~~达~"
+      ]
+    },
+    "Surprise": {
+      "description": "Surprise emotion tones",
+      "tones": [
+        "哇卡！呀？！",
+        "喔唷喔唷~额...袜啊？！",
+        "额...袜啊！"
+      ]
+    },
+    "Sympathy": {
+      "description": "Sympathy emotion tones",
+      "tones": [
+        "噢哟哟...喔...",
+        "唉呀呀~唔唔...呢呀嘛...",
+        "唔唔...呢呀..."
+      ]
+    },
+    "Tiredness": {
+      "description": "Tiredness emotion tones",
+      "tones": [
+        "哈啊~~啊喔...",
+        "呼噜噜...阿哈~~唔呃啊...",
+        "唔...呃啊..."
+      ]
+    },
+    "Triumph": {
+      "description": "Triumph emotion tones",
+      "tones": [
+        "哼哼~哈呀！",
+        "哒哒~哼哼~~嗷喔吼！",
+        "嗷喔~吼~~！"
+      ]
+    },
+    "Awe": {
+      "description": "Awe emotion tones",
+      "tones": [
+        "哇啊~~喔喔~",
+        "喔吼吼~~袜呀啊~~喔~",
+        "袜~~呀啊！"
+      ]
+    },
+    "Awkwardness": {
+      "description": "Awkwardness emotion tones",
+      "tones": [
+        "额...呃呃...",
+        "呀哈...哈...呃嚯嚯...额",
+        "呃...嚯嚯..."
+      ]
+    },
+    "Boredom": {
+      "description": "Boredom emotion tones",
+      "tones": [
+        "唉~~呀喔...",
+        "啵啵啵...呼噜...哈啊啊...",
+        "呼噜...哈啊..."
+      ]
+    },
+    "Calmness": {
+      "description": "Calmness emotion tones",
+      "tones": [
+        "嗯~喔~喔唔~",
+        "呼...喔...嗯...唔~唔嘛~",
+        "唔~唔嘛~"
+      ]
+    },
+    "Confusion": {
+      "description": "Confusion emotion tones",
+      "tones": [
+        "诶？？呀？",
+        "呃呃？啊嘞嘞？嗯嚯喔？",
+        "嗯...嚯喔？"
+      ]
+    },
+    "Contemplation": {
+      "description": "Contemplation emotion tones",
+      "tones": [
+        "嗯~~~~唔...",
+        "嚯唔唔...额喔...姆姆米...",
+        "额...喔唔..."
+      ]
+    },
+    "Contempt": {
+      "description": "Contempt emotion tones",
+      "tones": [
+        "切~~哼！",
+        "嗤嗤~呃！呸呀！哼哼！",
+        "呸呀！哼！"
+      ]
+    },
+    "Craving": {
+      "description": "Craving emotion tones",
+      "tones": [
+        "嗷唔~咕噜~",
+        "唔唔~呀呀~吸溜~喔喔~",
+        "吸溜~喔喔~"
+      ]
+    },
+    "Desire": {
+      "description": "Desire emotion tones",
+      "tones": [
+        "喔喔~嗷呜~",
+        "唔嘛~呀呀~啊哈~唔唔~",
+        "啊哈~唔唔~"
+      ]
+    },
+    "Disappointment": {
+      "description": "Disappointment emotion tones",
+      "tones": [
+        "唉...吧唧...",
+        "呜...噢喔...呃...唔姆...",
+        "呃...唔姆..."
+      ]
+    },
+    "Disgust": {
+      "description": "Disgust emotion tones",
+      "tones": [
+        "呕~呸呸！",
+        "呃~~呀哒！唔呜！嚯呸！",
+        "唔呜！嚯呸！"
+      ]
+    },
+    "Excitement": {
+      "description": "Excitement emotion tones",
+      "tones": [
+        "哇喔！哈呀！",
+        "呀吼！叽叽哒哒！哇卡！",
+        "哒哒哒！袜！"
+      ]
+    },
+    "Fear": {
+      "description": "Fear emotion tones",
+      "tones": [
+        "呀啊！！唔！",
+        "呜哇呀呀...嗝呃...呀！",
+        "嗝呃...呀呀..."
+      ]
+    },
+    "Horror": {
+      "description": "Horror emotion tones",
+      "tones": [
+        "哇啊啊压！！",
+        "嘘...呃呃呃！哧！呀啊！",
+        "哧！呀啊啊！"
+      ]
+    },
+    "Interest": {
+      "description": "Interest emotion tones",
+      "tones": [
+        "嚯噢？咦？",
+        "咕噜咕噜？呀嚯？喔喔？",
+        "诶嘛？喔？"
+      ]
+    },
+    "Pain": {
+      "description": "Pain emotion tones",
+      "tones": [
+        "嘶呜~嗷嗷...",
+        "唔呃啊呀...哎呀...唔呃",
+        "哎呀...唔呃..."
+      ]
+    },
+    "Realization": {
+      "description": "Realization emotion tones",
+      "tones": [
+        "啊哈！喔喔！",
+        "嚯哒哒！噢呀！哈呀哈！",
+        "噢~~呀！"
+      ]
+    },
+    "Adoration": {
+      "description": "Adoration emotion tones",
+      "tones": [
+        "唔唔~嘛米~",
+        "啊呀~喔唔~啵嘛~嘤呀~",
+        "啵嘛~嘤呀~"
+      ]
+    },
+    "Amusement": {
+      "description": "Amusement emotion tones",
+      "tones": [
+        "嘻嘻~咯咯~",
+        "哈哈呀~咕噜咕噜~嘿嘿~",
+        "嘿嘿嘿~哈~"
+      ]
+    },
+    "Anger": {
+      "description": "Anger emotion tones",
+      "tones": [
+        "哼！！呃啊！",
+        "唔呃！切呸呸！哇呀呀！",
+        "呸呸！哇呀！"
+      ]
+    }
+  },
+  "notes": {
+    "description": "从 tts_28_list.py 转换的情绪语气词库",
+    "count_per_emotion": 3,
+    "total_count": 81
+  }
+}

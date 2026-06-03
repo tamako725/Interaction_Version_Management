@@ -89,13 +89,13 @@ class BatchTTSGenerator:
             raise ValueError(f"未知的TTS引擎: {tts_engine}")
     
     def load_emotion_tones(self, json_path: str = "emotion_tones.json") -> Dict:
-        """加载情绪语气词配置"""
+        """加载情绪语气词配置（支持自定义JSON文件路径）"""
         with open(json_path, 'r', encoding='utf-8') as f:
             data = json.load(f)
         return data["emotion_tones"]
     
     async def generate_with_edge(self, text: str, voice: str, output_path: str, 
-                             pitch: str = "+0%", rate: str = "+0%"):
+                             pitch: str = None, rate: str = None):
         """
         使用Edge TTS生成音频
         
@@ -103,10 +103,16 @@ class BatchTTSGenerator:
             text: 文本内容
             voice: 音色ID
             output_path: 输出路径
-            pitch: 音调调整 (如 "+20%", "-10%", "+0%")
+            pitch: 音调调整 (如 "50Hz", "-50Hz")
             rate: 语速调整 (如 "+20%", "-10%", "+0%")
         """
-        communicate = edge_tts.Communicate(text, voice, pitch=pitch, rate=rate)
+        # 构建参数字典，只传递非None的值
+        params = {"text": text, "voice": voice}
+        if pitch is not None and pitch != "+0%":
+            params["pitch"] = pitch
+        if rate is not None and rate != "+0%":
+            params["rate"] = rate
+        communicate = edge_tts.Communicate(**params)
         await communicate.save(output_path)
     
     def generate_with_qianwen(self, text: str, voice: str, output_path: str):
@@ -131,7 +137,8 @@ class BatchTTSGenerator:
                                      voice: str = "xiaoyi",
                                      pitch: str = "+0%",
                                      rate: str = "+0%",
-                                     emotion_filter: List[str] = None):
+                                     emotion_filter: List[str] = None,
+                                     input_file: str = "emotion_tones.json"):
         """
         批量生成情绪语气词音频
         
@@ -140,8 +147,9 @@ class BatchTTSGenerator:
             pitch: 音调调整 (如 "+20%", "-10%", "+0%")
             rate: 语速调整 (如 "+20%", "-10%", "+0%")
             emotion_filter: 只生成指定情绪的音频（默认全部）
+            input_file: 输入的情绪语气词JSON文件路径
         """
-        emotion_tones = self.load_emotion_tones()
+        emotion_tones = self.load_emotion_tones(input_file)
         
         # 确定音色
         if self.tts_engine == "edge":
@@ -223,6 +231,8 @@ async def main():
                        help="音色名称 (默认: xiaoyi)")
     parser.add_argument("--output", "-o", default=".", 
                        help="输出目录 (默认: 当前目录)")
+    parser.add_argument("--input", "-i", default="emotion_tones.json", 
+                       help="输入的情绪语气词JSON文件路径 (默认: emotion_tones.json)")
     parser.add_argument("--emotions", "-E", nargs="+", 
                        help="只生成指定情绪，如: Amusement Sadness")
     parser.add_argument("--pitch", "-p", default="+0%",
@@ -250,7 +260,8 @@ async def main():
         voice=args.voice,
         pitch=args.pitch,
         rate=args.rate,
-        emotion_filter=args.emotions
+        emotion_filter=args.emotions,
+        input_file=args.input
     )
 
 
