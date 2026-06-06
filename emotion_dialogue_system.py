@@ -140,8 +140,7 @@ def play_emotion_audio(emotion):
     base_dir = os.path.dirname(AUDIO_DIR)
     audio_dirs = [
         os.path.join(base_dir, "generated_tones"),        # 原有生成目录
-        os.path.join(base_dir, "generated_tones_minions"), # 小黄人拟声
-        os.path.join(base_dir, "generated_tones_normal"),  # 普通拟声
+        os.path.join(base_dir, "vo"),                      # 豆包TTS生成的拟声
         AUDIO_DIR,                                          # DATA目录
     ]
     
