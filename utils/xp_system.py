@@ -20,7 +20,7 @@ class XPSystem:
     TOOL_EXPLICIT_TEACHING = "tool_explicit_teaching"
     TOOL_AMBIENT_EAVESDROPPING = "tool_ambient_eavesdropping"
     
-    def __init__(self, config_path: str = "rpg_matrix_config.json"):
+    def __init__(self, config_path: str = "save_configs/rpg_matrix_config.json"):
         self.config_path = config_path
         self.config = self._load_config()
         self._init_branches()

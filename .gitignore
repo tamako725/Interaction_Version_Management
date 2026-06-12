@@ -60,3 +60,14 @@ SUMMARY.md
 论文_拟声系统_完整转换.md
 
 # 批量生成的TTS音频
+
+# 实验性代码（不在主系统中使用）
+sing_to_babbling.py
+realtime_melody.py
+baby_agent.py
+skills/
+pink-trombone/
+experiments/
+
+# 音频资源（本地数据）
+audio_assets/

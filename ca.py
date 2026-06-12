@@ -10,7 +10,7 @@ import tempfile
 from config import QIANWEN_API_KEY, FFMPEG_PATH
 
 # 导入语法破碎器
-from syntactic_fragmenter import SyntacticFragmenter
+from utils.syntactic_fragmenter import SyntacticFragmenter
 
 # ===== 先设置环境变量 =====
 os.environ["PATH"] = FFMPEG_PATH + ";" + os.environ["PATH"]

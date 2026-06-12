@@ -1,0 +1,17 @@
+{
+  "slot_id": 1,
+  "current_level": 3,
+  "current_exp": 210,
+  "dialogue_count": 42,
+  "unlocked_features": [
+    "emotion",
+    "parrot",
+    "sing"
+  ],
+  "achievements": [
+    "first_word",
+    "emotion_master"
+  ],
+  "last_played": "2026-05-27T14:20:18.417816",
+  "player_name": "tamako"
+}

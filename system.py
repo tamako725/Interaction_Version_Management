@@ -85,7 +85,7 @@ def get_start_option():
     import glob
     import shutil
 
-    save_files = glob.glob("rpg_matrix_config_*.json")
+    save_files = glob.glob("save_configs/rpg_matrix_config_*.json")
 
     # 分类存档文件
     emotion_save = None
@@ -135,11 +135,11 @@ def get_start_option():
                     print(f"🎮 加载存档: {selected_file}")
 
                     # 备份当前配置
-                    if os.path.exists("rpg_matrix_config.json"):
-                        shutil.copy("rpg_matrix_config.json", "rpg_matrix_config_backup.json")
+                    if os.path.exists("save_configs/rpg_matrix_config.json"):
+                        shutil.copy("save_configs/rpg_matrix_config.json", "save_configs/rpg_matrix_config_backup.json")
 
                     # 复制选中的配置
-                    shutil.copy(selected_file, "rpg_matrix_config.json")
+                    shutil.copy(selected_file, "save_configs/rpg_matrix_config.json")
 
                     # 重新加载XP系统（更新全局变量）
                     global xp_system, memory_matrix
