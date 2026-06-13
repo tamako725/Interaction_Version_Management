@@ -1,0 +1,2419 @@
+round,timestamp,input,response,latency_ms,cpu_after,ram_after,xp_gained,total_xp,emotion_level,cognition_level,phase,phase_name,has_growth_marker,success,error
+1,2026-06-13T14:46:14.580676,圆宝早上好呀～今天想学哪个词呢？是“苹果”还是“小猫”？🍎🐱,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 108,
+    ""branch_human_cognition"": 102
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力 (3)"", ""抱抱 (2)"", ""妈妈 (5)"", ""爸爸 (2)"", ""糖糖 (3)""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.79,
+      ""苹果-小猫"": 0.15,
+      ""早上好-苹果"": 0.33,
+      ""早上好-小猫"": 0.31
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...苹果...喵？...圆宝...要...苹果...呀～",4070.643186569214,4.7,80.6,4,204,2,1,2,语言学语期,False,True,
+2,2026-06-13T14:46:21.479697,圆宝早上好呀～今天想学哪个词呢？是“苹果”还是“小猫”？🍎🐱,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 108,
+    ""branch_human_cognition"": 102
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力 (count: 3)"", ""抱抱 (count: 2)"", ""妈妈 (count: 5)"", ""爸爸 (count: 2)"", ""糖糖 (count: 3)""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.69,
+      ""苹果-小猫"": 0.15,
+      ""早上好-苹果"": 0.21,
+      ""早上好-小猫"": 0.23
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...苹果...喵？...圆宝...摸摸～",6032.099008560181,4.5,80.5,1,205,2,1,2,语言学语期,False,True,
+3,2026-06-13T14:46:25.889951,圆宝，今天想吃苹果还是香蕉呀？🍎🍌,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 105
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.79,
+      ""苹果-香蕉"": 0.35
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...苹果...嘛...唔...🍌...圆宝...要...香蕉...呀...",3606.884002685547,4.8,80.9,5,210,2,1,2,语言学语期,False,True,
+4,2026-06-13T14:46:31.671085,圆宝，今天想吃苹果还是香蕉呀？🍎🍌,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 108
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.75,
+      ""妈妈-抱抱"": 0.82,
+      ""糖糖-巧克力"": 0.68,
+      ""苹果-香蕉"": 0.3
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...苹果...嘛？...香蕉...唔...圆宝...想...咬...咬...🍎🍌
+```",4988.622426986694,3.6,80.9,1,211,2,1,2,语言学语期,False,True,
+5,2026-06-13T14:46:36.271143,圆宝，今天想吃苹果还是香蕉呀？🍎🍌,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 105
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.79,
+      ""苹果-香蕉"": 0.35
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...要...苹果...嘛~啵！🍌...唔...不...不香蕉...圆宝...要苹果...呀~",3882.054328918457,3.9,81.1,6,217,2,1,2,语言学语期,True,True,
+6,2026-06-13T14:46:40.682439,圆宝，今天想吃苹果还是香蕉呀？🍎🍌,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 105
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.79,
+      ""苹果-香蕉"": 0.35
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...苹果...嘛...唔...🍌...圆宝...要...香蕉...呀~",3627.225875854492,2.9,81.4,1,218,2,1,2,语言学语期,False,True,
+7,2026-06-13T14:46:45.443476,圆宝，今天想吃苹果还是香蕉呀？🍎🍌,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 105
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力 (3)"", ""抱抱 (2)"", ""妈妈 (5)"", ""爸爸 (2)"", ""糖糖 (3)""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.79,
+      ""苹果-香蕉"": 0.31
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...要...苹果...嘛~？🍌...唔...不不...🍎...圆宝...咬咬~",3969.285726547241,2.8,81.3,5,223,2,1,2,语言学语期,False,True,
+8,2026-06-13T14:46:50.175743,圆宝今天学会新词了吗？来，跟叔叔/阿姨一起说——“小兔子跳跳！” 🐇,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 105,
+    ""branch_human_cognition"": 110
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小兔子跳跳""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.69,
+      ""小兔子跳跳-兔子"": 0.45,
+      ""小兔子跳跳-跳跳"": 0.91
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小兔子...跳跳...呀！",3786.818027496338,3.2,81.6,1,224,2,1,2,语言学语期,False,True,
+9,2026-06-13T14:46:54.472018,圆宝今天学会说“小猫”了吗？来，跟姐姐一起念——小～猫～,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 108,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小猫""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.75,
+      ""糖糖-巧克力"": 0.69,
+      ""小猫-抱抱"": 0.33
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小猫...抱抱...喵～",3479.1059494018555,3.2,79.0,4,228,2,1,2,语言学语期,False,True,
+10,2026-06-13T14:46:58.718303,圆宝，今天想吃苹果还是香蕉呀？🍎🍌,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 100,
+    ""branch_human_cognition"": 105
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力(count:3)"", ""抱抱(count:2)"", ""妈妈(count:5)"", ""爸爸(count:2)"", ""糖糖(count:3)""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.79,
+      ""苹果-香蕉"": 0.31
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...想...苹果...嘛~啵！",3514.9197578430176,6.2,79.5,8,236,2,1,2,语言学语期,True,True,
+11,2026-06-13T14:47:03.618835,圆宝早上好呀～今天想学哪个词呢？是“小猫”还是“苹果”？😊,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 108,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力 (3)"", ""抱抱 (2)"", ""妈妈 (5)"", ""爸爸 (2)"", ""糖糖 (3)""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.79,
+      ""小猫-苹果"": 0.15,
+      ""早上好-小猫"": 0.33,
+      ""早上好-苹果"": 0.33
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...想学...小猫...嘛～喵呜～",4065.3634071350098,8.4,80.1,3,239,2,1,2,语言学语期,False,True,
+12,2026-06-13T14:47:08.588114,圆宝今天学会说“小兔子”了吗？🐰（轻轻拍拍身边空位）来，坐这儿，我们一起念～,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 108,
+    ""branch_human_cognition"": 102
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小兔子""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.75,
+      ""糖糖-巧克力"": 0.69,
+      ""小兔子-坐这儿"": 0.33,
+      ""小兔子-一起念"": 0.41
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小兔子...坐这儿...嘛~🐰  
+（轻轻挪动屁股，发出“噗叽”一声软绵绵的坐垫音）",3937.6602172851562,13.6,81.6,8,247,2,1,2,语言学语期,True,True,
+13,2026-06-13T14:47:13.144575,圆宝，今天想吃苹果还是香蕉呀？🍎🍌,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 108
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力 (count: 3)"", ""抱抱 (count: 2)"", ""妈妈 (count: 5)"", ""爸爸 (count: 2)"", ""糖糖 (count: 3)""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.79,
+      ""苹果-香蕉"": 0.35
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...要...苹果...嘛~啵！",3837.693214416504,10.9,81.9,3,250,2,1,2,语言学语期,False,True,
+14,2026-06-13T14:47:19.838689,圆宝早上好呀～今天想学哪个新词呀？是“小猫”还是“太阳”？😊,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 108,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力 (count: 3)"", ""抱抱 (count: 2)"", ""妈妈 (count: 5)"", ""爸爸 (count: 2)"", ""糖糖 (count: 3)""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.79,
+      ""小猫-太阳"": 0.15,
+      ""早上-小猫"": 0.08,
+      ""早上-太阳"": 0.12
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...想学...小猫...喵～...呀...
+```",5876.726388931274,8.0,83.0,9,259,2,1,2,语言学语期,True,True,
+15,2026-06-13T14:47:27.198168,圆宝，今天有没有看到小蝴蝶飞呀？它翅膀一扇一扇，像不像你在摇摇晃晃学走路的样子呀～🦋,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 108,
+    ""branch_human_cognition"": 102
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.72,
+      ""妈妈-抱抱"": 0.68,
+      ""糖糖-巧克力"": 0.65,
+      ""蝴蝶-摇摇"": 0.41,
+      ""翅膀-扇扇"": 0.39,
+      ""学走路-晃晃"": 0.43
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...蝴蝶...扇扇...呀...嘛～  
+...圆宝...晃晃...要抓...呀...啵噜～  
+...翅膀...亮亮...像...糖糖...✨  
+...唔？...妈妈说...抱抱...才不摔...嘤～  
+---",6310.1935386657715,12.3,83.8,7,266,2,1,2,语言学语期,True,True,
+16,2026-06-13T14:47:31.824705,圆宝今天学会新词了吗？来，跟哥哥一起说——“小苹果”～🍎,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 105,
+    ""branch_human_cognition"": 110
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小苹果""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.69,
+      ""小苹果-巧克力"": 0.35,
+      ""小苹果-糖糖"": 0.28
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...哥哥...小苹果...呀～🍎",3577.9459476470947,2.8,83.8,1,267,2,1,2,语言学语期,False,True,
+17,2026-06-13T14:47:37.245902,圆宝早上好呀～今天想学哪个词呢？是“小猫”还是“苹果”？😊,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 108,
+    ""branch_human_cognition"": 110
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.85,
+      ""妈妈-抱抱"": 0.72,
+      ""糖糖-巧克力"": 0.68,
+      ""小猫-苹果"": 0.15
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小猫...苹果...嘛？",4576.260566711426,5.0,85.5,7,274,2,1,2,语言学语期,True,True,
+18,2026-06-13T14:47:42.121219,圆宝早上好呀～今天想学哪个词呢？是“小猫”还是“苹果”？😊,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 108,
+    ""branch_human_cognition"": 102
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力 (count: 3)"", ""抱抱 (count: 2)"", ""妈妈 (count: 5)"", ""爸爸 (count: 2)"", ""糖糖 (count: 3)""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.79,
+      ""小猫-苹果"": 0.15
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小猫...苹果...嘛？",3959.0706825256348,4.7,85.0,2,276,2,1,2,语言学语期,False,True,
+19,2026-06-13T14:47:46.856995,圆宝今天学会新词了吗？来，跟叔叔/阿姨一起说——“小兔子跳跳！” 🐇,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小兔子跳跳""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.85,
+      ""妈妈-抱抱"": 0.92,
+      ""糖糖-巧克力"": 0.78,
+      ""小兔子跳跳-兔子"": 0.63
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小兔子...跳跳...呀！🐰",3682.8763484954834,4.4,85.1,6,282,2,1,2,语言学语期,True,True,
+20,2026-06-13T14:47:51.760951,圆宝今天学会新词了吗？来，跟叔叔/阿姨一起说——“小苹果”～🍎,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小苹果""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.85,
+      ""妈妈-抱抱"": 0.72,
+      ""糖糖-巧克力"": 0.68,
+      ""小苹果-巧克力"": 0.3,
+      ""小苹果-抱抱"": 0.25
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小苹果...嘛～🍎",3610.3055477142334,3.1,84.9,1,283,2,1,2,语言学语期,False,True,
+21,2026-06-13T14:47:56.472174,圆宝早呀～今天想学哪个新词呀？是“小猫”还是“太阳”？☀️,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 108,
+    ""branch_human_cognition"": 102
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.72,
+      ""妈妈-抱抱"": 0.65,
+      ""糖糖-巧克力"": 0.68,
+      ""太阳-小猫"": 0.15,
+      ""早呀-太阳"": 0.41,
+      ""早呀-小猫"": 0.33
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...早呀...姐姐...太阳...喵？...唔～☀️",3849.6921062469482,4.6,84.6,6,289,2,1,2,语言学语期,True,True,
+22,2026-06-13T14:48:01.242808,圆宝今天学会新词了吗？来，跟叔叔/阿姨一起说——“小苹果”，好不好？🍎,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小苹果""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.85,
+      ""妈妈-抱抱"": 0.72,
+      ""糖糖-巧克力"": 0.68,
+      ""小苹果-巧克力"": 0.3,
+      ""小苹果-抱抱"": 0.25
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...要...小苹果...嘛～？🍎",3802.3104667663574,4.4,84.7,1,290,2,1,2,语言学语期,False,True,
+23,2026-06-13T14:48:06.266865,圆宝，今天想吃苹果还是香蕉呀？🍎🍌（轻轻拿起两个水果，笑着晃了晃）,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 108
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.72,
+      ""妈妈-抱抱"": 0.65,
+      ""糖糖-巧克力"": 0.68,
+      ""苹果-香蕉"": 0.3,
+      ""苹果-姐姐"": 0.25,
+      ""香蕉-姐姐"": 0.25
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...苹果...嘛？...香蕉...唔...圆宝...要...抱抱...🍎🍌",3929.701089859009,3.7,84.7,6,296,2,1,2,语言学语期,True,True,
+24,2026-06-13T14:48:12.500342,圆宝今天学会新词了吗？来，跟叔叔/阿姨一起说——“小苹果”，好不好？🍎,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 110
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小苹果""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.85,
+      ""妈妈-抱抱"": 0.72,
+      ""糖糖-巧克力"": 0.79,
+      ""小苹果-糖糖"": 0.31,
+      ""小苹果-抱抱"": 0.28
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小苹果...嘛？🍎...圆宝...说...苹果...唔～！",5258.108854293823,2.8,84.7,2,298,2,1,2,语言学语期,False,True,
+25,2026-06-13T14:48:17.824623,圆宝今天学会新词了吗？来，跟叔叔/阿姨一起说——“小苹果”～🍎,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小苹果""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.85,
+      ""妈妈-抱抱"": 0.72,
+      ""糖糖-巧克力"": 0.78,
+      ""小苹果-巧克力"": 0.3,
+      ""小苹果-糖糖"": 0.25
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小苹果...嘛！🍎  
+（指尖轻轻戳苹果图标，突然歪头，耳尖微颤）  
+...圆宝...咬一口...唔～脆脆的！",4216.493368148804,3.3,84.5,7,305,2,1,2,语言学语期,True,True,
+26,2026-06-13T14:48:23.697992,圆宝今天学会新词了吗？来，跟叔叔/阿姨一起说——“小兔子跳跳！” 🐇,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 110
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小兔子跳跳""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.85,
+      ""妈妈-抱抱"": 0.92,
+      ""糖糖-巧克力"": 0.78,
+      ""小兔子跳跳-兔子"": 0.65
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小兔子...跳跳...呀！🐰",4843.567609786987,4.3,84.6,3,308,2,1,2,语言学语期,False,True,
+27,2026-06-13T14:48:28.374047,圆宝今天学会新词了吗？来，跟哥哥一起说——“小花开了”～🌸,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小花开了""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.85,
+      ""妈妈-抱抱"": 0.72,
+      ""糖糖-巧克力"": 0.78,
+      ""小花开了-哥哥"": 0.63
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...哥哥...小花...开了...呀～🌸",3629.3680667877197,4.1,84.6,8,316,2,1,2,语言学语期,True,True,
+28,2026-06-13T14:48:34.270932,圆宝今天学会新词了吗？来，跟叔叔/阿姨一起说——“小苹果”～🍎,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 110
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小苹果""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.85,
+      ""妈妈-抱抱"": 0.92,
+      ""糖糖-巧克力"": 0.77,
+      ""小苹果-巧克力"": 0.3,
+      ""小苹果-糖糖"": 0.25
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小苹果...嘛？🍎",4957.756042480469,3.1,84.8,4,320,2,1,2,语言学语期,False,True,
+29,2026-06-13T14:48:41.227625,圆宝今天学会新词了吗？来，跟叔叔/阿姨一起说——“小苹果”～🍎,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 110
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小苹果""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.85,
+      ""妈妈-抱抱"": 0.92,
+      ""糖糖-巧克力"": 0.78,
+      ""小苹果-巧克力"": 0.3,
+      ""小苹果-抱抱"": 0.25
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小苹果...嘛？🍎  
+（指尖无意识捏住衣角，歪头，鼻尖微微皱起，像在用力把三个音节从软软的舌根里推出来）  
+...苹——果...圆宝...咬一口...啵！",6116.326332092285,3.3,84.5,1,321,2,1,2,语言学语期,False,True,
+30,2026-06-13T14:48:48.161786,圆宝早上好呀～今天想学哪个词呢？是“小猫”还是“太阳”？😊,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 108,
+    ""branch_human_cognition"": 102
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力 (count: 3)"", ""抱抱 (count: 2)"", ""妈妈 (count: 5)"", ""爸爸 (count: 2)"", ""糖糖 (count: 3)""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.69,
+      ""小猫-太阳"": 0.15,
+      ""早上-小猫"": 0.21,
+      ""早上-太阳"": 0.24
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...想学...小猫...呀～...太阳...唔...☀️🐱
+```",6004.8394203186035,3.8,84.6,8,329,2,1,2,语言学语期,True,True,
+31,2026-06-13T14:48:54.086253,圆宝早上好呀～今天想学哪个词呢？是“小猫”还是“太阳”？😊,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 108,
+    ""branch_human_cognition"": 102
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.85,
+      ""妈妈-抱抱"": 0.72,
+      ""糖糖-巧克力"": 0.68,
+      ""小猫-太阳"": 0.15,
+      ""早上好-小猫"": 0.23,
+      ""早上好-太阳"": 0.23
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小猫...太阳...呀～",5126.1608600616455,2.8,84.5,4,333,2,1,2,语言学语期,False,True,
+32,2026-06-13T14:48:59.110025,圆宝早呀～今天想学哪个词呀？是“小猫”还是“苹果”？😊,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 108,
+    ""branch_human_cognition"": 102
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力 (3)"", ""抱抱 (2)"", ""妈妈 (5)"", ""爸爸 (2)"", ""糖糖 (3)""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.85,
+      ""妈妈-抱抱"": 0.72,
+      ""糖糖-巧克力"": 0.79,
+      ""小猫-苹果"": 0.15
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...想学...小猫...咪～  
+...苹果...果果...呀～  
+（小手悄悄捏住衣角，眼睛忽闪忽闪）",4039.072275161743,3.9,84.6,9,342,2,1,2,语言学语期,True,True,
+33,2026-06-13T14:49:03.408365,圆宝，今天想吃苹果还是香蕉呀？🍎🍌,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 108
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力 (3)"", ""抱抱 (2)"", ""妈妈 (5)"", ""爸爸 (2)"", ""糖糖 (3)""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.72,
+      ""妈妈-抱抱"": 0.65,
+      ""糖糖-巧克力"": 0.68,
+      ""苹果-香蕉"": 0.31
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...要...苹果...嘛~啵！",3529.161214828491,3.2,84.6,3,345,2,1,2,语言学语期,False,True,
+34,2026-06-13T14:49:10.289262,圆宝今天学会新词了吗？来，跟叔叔/阿姨一起说——“小苹果”，好不好？🍎,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小苹果""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.85,
+      ""妈妈-抱抱"": 0.72,
+      ""糖糖-巧克力"": 0.68,
+      ""小苹果-巧克力"": 0.31,
+      ""小苹果-抱抱"": 0.29
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小苹果...嘛？🍎  
+（指尖无意识捏住衣角，眼睛微微睁圆，舌尖轻轻顶住上颚，又倏地松开）  
+...苹——果...圆宝...咬一口...唔～",5830.857276916504,2.8,84.5,1,346,2,1,2,语言学语期,False,True,
+35,2026-06-13T14:49:14.831314,圆宝早上好呀～今天想学哪个词呢？是“小猫”还是“苹果”？😊,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 108,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.75,
+      ""糖糖-巧克力"": 0.69,
+      ""小猫-苹果"": 0.15,
+      ""早上好-小猫"": 0.33,
+      ""早上好-苹果"": 0.33
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...早上好...小猫...咪？...呀～",3735.9657287597656,4.2,84.8,4,350,2,1,2,语言学语期,False,True,
+36,2026-06-13T14:49:19.459277,圆宝，今天有没有看到小蝴蝶飞呀？它翅膀是什么颜色的？,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 100,
+    ""branch_human_cognition"": 100
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.69
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...蝴蝶...翅膀...呀...  
+...圆宝...看...看...  
+...黄黄...粉粉...飞飞...呀...  
+...想...抓...蝴蝶...抱抱...  
+...唔...啵~",3748.6586570739746,4.6,84.9,9,359,2,1,2,语言学语期,True,True,
+37,2026-06-13T14:49:23.648982,圆宝早安呀～今天想学哪个词呢？是“小猫”还是“苹果”？😊,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 108,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.72,
+      ""妈妈-抱抱"": 0.65,
+      ""糖糖-巧克力"": 0.68,
+      ""小猫-苹果"": 0.15
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小猫...苹果...嘛？",3343.447685241699,3.2,84.8,3,362,2,1,2,语言学语期,False,True,
+38,2026-06-13T14:49:28.636281,圆宝今天学会新词了吗？来跟哥哥/姐姐一起说——“小兔子跳跳！” 🐇,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 105,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小兔子跳跳""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.79,
+      ""小兔子跳跳-哥哥/姐姐"": 0.35
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...要...跳跳...🐰！  
+...小兔子...跳跳...呀！  
+（突然歪头，耳朵微抖）  
+...圆宝...跟哥哥/姐姐...跳跳！",4064.8140907287598,3.7,84.9,8,370,2,1,2,语言学语期,True,True,
+39,2026-06-13T14:49:32.715158,圆宝，今天想吃小饼干还是小苹果呀？😊,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.78,
+      ""妈妈-抱抱"": 0.85,
+      ""糖糖-巧克力"": 0.72,
+      ""小饼干-小苹果"": 0.31
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...要...小饼干...嘛~呀？",3347.3188877105713,3.5,85.0,2,372,2,1,2,语言学语期,False,True,
+40,2026-06-13T14:49:37.151934,圆宝今天学会说“小兔子跳跳”了吗？来，跟哥哥/姐姐一起念～🐰,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小兔子跳跳""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.87,
+      ""妈妈-抱抱"": 0.92,
+      ""糖糖-巧克力"": 0.76,
+      ""小兔子跳跳-哥哥/姐姐"": 0.35
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小兔子...跳跳...呀！🐰",3587.925672531128,3.7,85.1,7,379,2,1,2,语言学语期,True,True,
+41,2026-06-13T14:49:43.922956,圆宝早呀～今天想学哪个新词呀？是“小猫”还是“太阳”？☀️🐱,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 108,
+    ""branch_human_cognition"": 102
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力 (count: 3)"", ""抱抱 (count: 2)"", ""妈妈 (count: 5)"", ""爸爸 (count: 2)"", ""糖糖 (count: 3)""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.91,
+      ""糖糖-巧克力"": 0.76,
+      ""小猫-太阳"": 0.15,
+      ""早呀-小猫"": 0.33,
+      ""早呀-太阳"": 0.33
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小猫...太阳...呀～？",5798.069715499878,3.7,84.2,3,382,2,1,2,语言学语期,False,True,
+42,2026-06-13T14:49:50.427689,圆宝，今天有没有看到小蝴蝶飞呀？它翅膀是什么颜色的？,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 105,
+    ""branch_human_cognition"": 108
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.72,
+      ""妈妈-抱抱"": 0.65,
+      ""糖糖-巧克力"": 0.68,
+      ""小蝴蝶-翅膀"": 0.35,
+      ""小蝴蝶-飞"": 0.41,
+      ""翅膀-颜色"": 0.28
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小蝴蝶...飞...呀...  
+...翅膀...亮亮...  
+...圆宝...看...看...  
+...呀！",5615.121126174927,2.6,84.0,1,383,2,1,2,语言学语期,False,True,
+43,2026-06-13T14:49:54.783324,圆宝，今天想吃小饼干还是小苹果呀？😊,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 105,
+    ""branch_human_cognition"": 105
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力 (3)"", ""抱抱 (2)"", ""妈妈 (5)"", ""爸爸 (2)"", ""糖糖 (3)""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.79,
+      ""小饼干-小苹果"": 0.45
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...想...小饼干...嘛~啵！",3573.8251209259033,1.6,84.0,4,387,2,1,2,语言学语期,False,True,
+44,2026-06-13T14:49:59.362035,圆宝，今天想吃苹果还是香蕉呀？🍎🍌,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 105
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.79,
+      ""苹果-香蕉"": 0.35
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...要...苹果...嘛~啵！",3703.037977218628,2.2,84.0,9,396,2,1,2,语言学语期,True,True,
+45,2026-06-13T14:50:04.337117,圆宝今天学会新词了吗？来，跟叔叔/阿姨一起说——“小兔子跳跳！” 🐇,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小兔子跳跳""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.85,
+      ""妈妈-抱抱"": 0.92,
+      ""糖糖-巧克力"": 0.78,
+      ""小兔子跳跳-兔子"": 0.63
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小兔子...跳跳...呀！🐰",3475.6314754486084,4.5,84.9,4,400,2,1,2,语言学语期,False,True,
+46,2026-06-13T14:50:10.438966,圆宝今天有没有看到小蝴蝶呀？它翅膀一闪一闪，像在跳舞呢～,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 105,
+    ""branch_human_cognition"": 108
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.72,
+      ""妈妈-抱抱"": 0.68,
+      ""糖糖-巧克力"": 0.65,
+      ""蝴蝶-一闪"": 0.41,
+      ""蝴蝶-跳舞"": 0.39,
+      ""一闪-跳舞"": 0.33
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...蝴蝶...一闪...呀...嘛～",5221.098184585571,5.6,85.6,1,401,2,1,2,语言学语期,False,True,
+47,2026-06-13T14:50:15.296359,圆宝今天有没有看到小蝴蝶呀？它翅膀一扇一扇，飞得可轻啦～,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 103,
+    ""branch_human_cognition"": 107
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.79,
+      ""小蝴蝶-翅膀"": 0.45,
+      ""翅膀-飞"": 0.61,
+      ""飞-轻"": 0.53
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...蝴蝶...扇扇...呀...嘛~",3925.251007080078,5.1,85.6,5,406,2,1,2,语言学语期,False,True,
+48,2026-06-13T14:50:19.828938,圆宝今天学会新词了吗？来，跟叔叔/阿姨一起说——“小兔子跳跳！” 🐇,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小兔子跳跳""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.79,
+      ""小兔子跳跳-抱抱"": 0.45
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小兔子...跳跳...呀！🐰✨",3483.5593700408936,3.7,85.5,9,415,2,1,2,语言学语期,True,True,
+49,2026-06-13T14:50:24.273664,圆宝，今天想吃小饼干还是小苹果呀？😊,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 100,
+    ""branch_human_cognition"": 110
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.72,
+      ""妈妈-抱抱"": 0.68,
+      ""糖糖-巧克力"": 0.65,
+      ""小饼干-小苹果"": 0.35
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小饼干...苹果...嘛？",3535.374402999878,4.0,85.6,4,419,2,1,2,语言学语期,False,True,
+50,2026-06-13T14:50:28.830608,圆宝今天学会说“小猫”了吗？喵～（轻轻学猫叫）,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 108,
+    ""branch_human_cognition"": 102
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小猫""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.85,
+      ""妈妈-抱抱"": 0.72,
+      ""糖糖-巧克力"": 0.78,
+      ""小猫-喵"": 0.35
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小猫...喵～...圆宝摸摸...",3832.0281505584717,4.0,85.5,8,427,2,1,2,语言学语期,True,True,
+51,2026-06-13T14:50:33.575475,圆宝，今天想吃小饼干还是小苹果呀？😊,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 104,
+    ""branch_human_cognition"": 108
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力 (3)"", ""抱抱 (2)"", ""妈妈 (5)"", ""爸爸 (2)"", ""糖糖 (3)""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.72,
+      ""妈妈-抱抱"": 0.68,
+      ""糖糖-巧克力"": 0.75,
+      ""小饼干-小苹果"": 0.31,
+      ""今天-想吃"": 0.44
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...想吃...小饼干...嘛~呣...苹果...唔...圆宝...要...小饼干...啵！",3961.50279045105,3.4,85.5,3,430,2,1,2,语言学语期,False,True,
+52,2026-06-13T14:50:37.899295,圆宝，今天想吃苹果还是香蕉呀？🍎🍌,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 108
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力(count:3)"", ""抱抱(count:2)"", ""妈妈(count:5)"", ""爸爸(count:2)"", ""糖糖(count:3)""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.72,
+      ""妈妈-抱抱"": 0.68,
+      ""糖糖-巧克力"": 0.75,
+      ""苹果-香蕉"": 0.31
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...苹果...香蕉...嘛~",3609.708786010742,3.9,85.5,7,437,2,1,2,语言学语期,True,True,
+53,2026-06-13T14:50:42.413893,圆宝，今天想吃苹果还是香蕉呀？🍎🍌,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 100,
+    ""branch_human_cognition"": 105
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.69,
+      ""苹果-香蕉"": 0.35
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...要...苹果...嘛~啵！",3398.5159397125244,4.0,85.4,2,439,2,1,2,语言学语期,False,True,
+54,2026-06-13T14:50:47.467189,圆宝今天有没有学到新的小词词呀？比如“苹果”“小猫”或者“抱抱”～,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 105,
+    ""branch_human_cognition"": 108
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力 (count: 3)"", ""抱抱 (count: 3)"", ""妈妈 (count: 5)"", ""爸爸 (count: 2)"", ""糖糖 (count: 3)""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.92,
+      ""妈妈-抱抱"": 0.87,
+      ""糖糖-巧克力"": 0.85,
+      ""抱抱-苹果"": 0.31,
+      ""小猫-抱抱"": 0.28
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...抱抱...苹果...喵？...唔...圆宝...记住啦...呀！",4100.648641586304,3.1,85.5,7,446,2,1,2,语言学语期,True,True,
+55,2026-06-13T14:50:52.281295,圆宝今天学会新词了吗？来，跟哥哥/姐姐一起说——“小兔子跳跳！” 🐇,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小兔子跳跳""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.75,
+      ""糖糖-巧克力"": 0.68,
+      ""小兔子跳跳-哥哥/姐姐"": 0.3
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小兔子...跳跳...呀！🐰",3691.4806365966797,3.0,85.4,2,448,2,1,2,语言学语期,False,True,
+56,2026-06-13T14:50:57.272990,圆宝，今天有没有看到小蝴蝶呀？它翅膀上是不是有漂亮的花纹？,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 108
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.75,
+      ""妈妈-抱抱"": 0.82,
+      ""糖糖-巧克力"": 0.69,
+      ""小蝴蝶-翅膀"": 0.3,
+      ""翅膀-花纹"": 0.25,
+      ""小蝴蝶-漂亮"": 0.4
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小蝴蝶...翅膀...嘛？  
+...漂亮...花纹...啵~",4064.8863315582275,3.9,84.4,7,455,2,1,2,语言学语期,True,True,
+57,2026-06-13T14:51:01.455443,圆宝，今天想吃苹果还是香蕉呀？🍎🍌,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 105
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.79,
+      ""苹果-香蕉"": 0.35
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...苹果...嘛...唔...🍌...圆宝...要...香蕉...呀...",3452.603578567505,5.2,84.5,1,456,2,1,2,语言学语期,False,True,
+58,2026-06-13T14:51:06.480533,圆宝今天学会新词了吗？来，跟叔叔/阿姨一起说——“小苹果”，红红的、甜甜的～🍎,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小苹果""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.75,
+      ""糖糖-巧克力"": 0.69,
+      ""小苹果-红红"": 0.41,
+      ""小苹果-甜甜"": 0.41,
+      ""红红-甜甜"": 0.33
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小苹果...红红...唔...甜...呀...
+```",3980.1316261291504,4.3,84.5,6,462,2,1,2,语言学语期,True,True,
+59,2026-06-13T14:51:11.097190,圆宝，今天想吃小饼干还是小苹果呀？😋,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力 (3)"", ""抱抱 (2)"", ""妈妈 (5)"", ""爸爸 (2)"", ""糖糖 (3)""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.79,
+      ""小饼干-小苹果"": 0.45
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...要...小饼干...嘛~啵！",3684.990644454956,3.7,84.4,1,463,2,1,2,语言学语期,False,True,
+60,2026-06-13T14:51:15.521499,圆宝今天学会说“小猫”了吗？来，跟哥哥/姐姐一起念：小——猫～,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小猫""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.85,
+      ""妈妈-抱抱"": 0.72,
+      ""糖糖-巧克力"": 0.78,
+      ""小猫-抱抱"": 0.3,
+      ""小猫-糖糖"": 0.25
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小猫...抱抱...嘛～",3585.747241973877,6.5,86.1,5,468,2,1,2,语言学语期,False,True,
+61,2026-06-13T14:51:21.041533,圆宝早呀～今天想学哪个词呀？是“小猫”还是“苹果”？😊,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 108,
+    ""branch_human_cognition"": 102
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.87,
+      ""妈妈-抱抱"": 0.92,
+      ""糖糖-巧克力"": 0.79,
+      ""小猫-苹果"": 0.15
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小猫...苹果...嘛？",4746.071100234985,4.3,86.6,1,469,2,1,2,语言学语期,False,True,
+62,2026-06-13T14:51:25.832289,圆宝今天有没有学到新的小词词呀？比如“小猫”“拍拍”或者“抱抱”～,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 105,
+    ""branch_human_cognition"": 108
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力(count:3)"", ""抱抱(count:3)"", ""妈妈(count:5)"", ""爸爸(count:2)"", ""糖糖(count:3)""],
+    ""implicit_ambient_buffer"": {""巧克力-抱抱"": 0.92, ""妈妈-抱抱"": 0.87, ""糖糖-巧克力"": 0.85, ""抱抱-小猫"": 0.41, ""拍拍-抱抱"": 0.38}
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...抱抱...小猫...嘛？",3671.501636505127,3.7,86.6,5,474,2,1,2,语言学语期,False,True,
+63,2026-06-13T14:51:30.553526,圆宝今天学会新词了吗？来，跟叔叔/阿姨一起说——“小兔子跳跳跳”～🐰,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 105,
+    ""branch_human_cognition"": 110
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小兔子跳跳跳""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.79,
+      ""小兔子-跳跳跳"": 0.45
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小兔子...跳跳跳...呀！🐰",3601.679563522339,2.2,86.5,1,475,2,1,2,语言学语期,False,True,
+64,2026-06-13T14:51:36.573997,圆宝今天有没有看到小蝴蝶呀？它翅膀一闪一闪，像在跳舞呢～,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 105,
+    ""branch_human_cognition"": 108
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.79,
+      ""蝴蝶-翅膀"": 0.45,
+      ""翅膀-跳舞"": 0.38,
+      ""蝴蝶-跳舞"": 0.41
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...蝴蝶...翅膀...呀～...唔...闪...闪...",5200.7036209106445,5.0,86.7,6,481,2,1,2,语言学语期,True,True,
+65,2026-06-13T14:51:41.695142,圆宝，今天有没有看到小蝴蝶呀？它翅膀上是不是有漂亮的花纹？✨,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 108
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.72,
+      ""妈妈-抱抱"": 0.65,
+      ""糖糖-巧克力"": 0.68,
+      ""小蝴蝶-翅膀"": 0.41,
+      ""翅膀-花纹"": 0.39,
+      ""小蝴蝶-漂亮"": 0.43
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小蝴蝶...翅膀...嘛~  
+...花纹...漂亮...✨...呀！",4030.625343322754,2.9,86.3,1,482,2,1,2,语言学语期,False,True,
+66,2026-06-13T14:51:46.323864,圆宝今天有没有看到小蝴蝶呀？它翅膀一扇一扇，飞得可轻啦～,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 100,
+    ""branch_human_cognition"": 100
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.75,
+      ""糖糖-巧克力"": 0.69,
+      ""小蝴蝶-翅膀"": 0.41,
+      ""翅膀-飞"": 0.38,
+      ""飞-轻"": 0.33
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...蝴蝶...扇扇...呀...嘛～",3828.498125076294,4.7,86.9,6,488,2,1,2,语言学语期,True,True,
+67,2026-06-13T14:51:52.388265,圆宝，今天想吃苹果还是香蕉呀？🍎🍌,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 108
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.75,
+      ""妈妈-抱抱"": 0.82,
+      ""糖糖-巧克力"": 0.68,
+      ""苹果-香蕉"": 0.3
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...苹果...嘛？...香蕉...呀？...圆宝...想...咬咬...🍎...唔...🍌...啵！
+```",5173.0592250823975,4.8,85.9,2,490,2,1,2,语言学语期,False,True,
+68,2026-06-13T14:51:57.586901,圆宝今天学会说“小兔子跳跳”了吗？来，跟哥哥/姐姐一起念～🐰,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 108,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小兔子跳跳""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.75,
+      ""糖糖-巧克力"": 0.69,
+      ""小兔子跳跳-哥哥/姐姐"": 0.41
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小兔子...跳跳...呀！🐰  
+（突然顿住，歪头，指尖戳脸颊）  
+...圆宝...要...和哥哥/姐姐...一起跳跳...蹦！✨  
+（小声咕哝）...跳跳...巧克力...抱抱...？  
+---",4343.613624572754,3.0,85.4,7,497,2,1,2,语言学语期,True,True,
+69,2026-06-13T14:52:02.536847,圆宝今天学会新词了吗？来跟叔叔/阿姨一起说——“小苹果”，红红的、甜甜的～🍎,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小苹果""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.85,
+      ""妈妈-抱抱"": 0.72,
+      ""糖糖-巧克力"": 0.78,
+      ""小苹果-红红"": 0.41,
+      ""小苹果-甜甜"": 0.41,
+      ""红红-甜甜"": 0.33
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小苹果...红红...唔...甜...呀...🍎",3976.5100479125977,3.0,85.4,2,499,2,1,2,语言学语期,False,True,
+70,2026-06-13T14:52:07.465413,圆宝，今天有没有看到小蝴蝶飞呀？它翅膀上是不是有漂亮的颜色？😊,"```json
+{
+  ""turn_id"": ""1"",
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 105,
+    ""branch_human_cognition"": 105
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.79,
+      ""小蝴蝶-漂亮"": 0.45,
+      ""翅膀-颜色"": 0.38
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...蝴蝶...翅膀...呀...  
+...漂亮...颜色...啵～  
+...圆宝...看...看...👀  
+...飞飞～～～✨  
+---",4051.3968467712402,3.0,84.8,7,506,2,1,2,语言学语期,True,True,
+71,2026-06-13T14:52:12.280701,圆宝，今天有没有看到小蝴蝶飞呀？它翅膀上是不是有漂亮的颜色？,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 107
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.85,
+      ""妈妈-抱抱"": 0.92,
+      ""糖糖-巧克力"": 0.78,
+      ""小蝴蝶-翅膀"": 0.3,
+      ""翅膀-颜色"": 0.25,
+      ""小蝴蝶-颜色"": 0.28
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小蝴蝶...翅膀...呀...嘛~",3680.0968647003174,3.4,84.8,2,508,2,1,2,语言学语期,False,True,
+72,2026-06-13T14:52:18.132956,圆宝，今天有没有看到小蝴蝶呀？它翅膀上是不是有漂亮的花纹呢？✨,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 105,
+    ""branch_human_cognition"": 105
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.69,
+      ""蝴蝶-花纹"": 0.35,
+      ""蝴蝶-漂亮"": 0.41
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...蝴蝶...花纹...呀...✨",4827.119588851929,2.6,84.9,8,516,2,1,2,语言学语期,True,True,
+73,2026-06-13T14:52:24.454500,圆宝，今天有没有看到小蝴蝶呀？它翅膀上是不是有漂亮的花纹呢？🦋,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 105,
+    ""branch_human_cognition"": 105
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.79,
+      ""蝴蝶-翅膀"": 0.35,
+      ""蝴蝶-漂亮"": 0.41,
+      ""翅膀-花纹"": 0.28
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...蝴蝶...翅膀...呀...呣～",5173.989772796631,2.5,84.9,4,520,2,1,2,语言学语期,False,True,
+74,2026-06-13T14:52:28.875057,圆宝，今天想吃苹果还是香蕉呀？🍎🍌,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 108
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力 (3)"", ""抱抱 (2)"", ""妈妈 (5)"", ""爸爸 (2)"", ""糖糖 (3)""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.72,
+      ""妈妈-抱抱"": 0.68,
+      ""糖糖-巧克力"": 0.75,
+      ""苹果-香蕉"": 0.31
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...要...苹果...嘛~啵！",3499.9513626098633,2.8,84.6,8,528,2,1,2,语言学语期,True,True,
+75,2026-06-13T14:52:33.393205,圆宝，今天有没有看到小蝴蝶呀？它翅膀上是不是有漂亮的花纹？😊,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 108
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.75,
+      ""妈妈-抱抱"": 0.68,
+      ""糖糖-巧克力"": 0.72,
+      ""小蝴蝶-翅膀"": 0.35,
+      ""翅膀-花纹"": 0.28,
+      ""小蝴蝶-漂亮"": 0.41
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小蝴蝶...翅膀...哇...呀...✨",3755.2566528320312,3.3,84.6,3,531,2,1,2,语言学语期,False,True,
+76,2026-06-13T14:52:39.392771,圆宝今天有没有学到新的小词词呀？比如“小猫”“拍拍”或者“抱抱”～,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 105,
+    ""branch_human_cognition"": 110
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.69,
+      ""抱抱-小猫"": 0.31,
+      ""拍拍-抱抱"": 0.28
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...抱抱...小猫...嘛？",5055.800914764404,3.2,84.7,9,540,2,1,2,语言学语期,True,True,
+77,2026-06-13T14:52:44.942350,圆宝，今天想吃苹果还是香蕉呀？🍎🍌,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 108
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.75,
+      ""妈妈-抱抱"": 0.68,
+      ""糖糖-巧克力"": 0.72,
+      ""苹果-香蕉"": 0.3
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...苹果...嘛？...香蕉...啵~",4632.389545440674,2.8,84.6,4,544,2,1,2,语言学语期,False,True,
+78,2026-06-13T14:52:50.444514,圆宝早上好呀～今天想学哪个词呢？是“小猫”还是“太阳”？☀️🐱,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 108,
+    ""branch_human_cognition"": 102
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力(count:3)"", ""抱抱(count:2)"", ""妈妈(count:5)"", ""爸爸(count:2)"", ""糖糖(count:3)""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.79,
+      ""太阳-小猫"": 0.15,
+      ""早上-太阳"": 0.63,
+      ""早上-小猫"": 0.08
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...早上...太阳...喵～☀️",4422.239542007446,4.4,84.4,1,545,2,1,2,语言学语期,False,True,
+79,2026-06-13T14:52:55.736227,圆宝，今天想吃小饼干还是小苹果呀？😊,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 105,
+    ""branch_human_cognition"": 105
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.69,
+      ""小饼干-小苹果"": 0.35
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小饼干...苹果...嘛？",4616.534233093262,2.7,84.5,5,550,2,1,2,语言学语期,False,True,
+80,2026-06-13T14:53:01.870050,圆宝早呀～今天想学哪个新词呀？是“小猫”还是“彩虹”？😊,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 108,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.79,
+      ""小猫-彩虹"": 0.15,
+      ""早呀-小猫"": 0.33,
+      ""早呀-彩虹"": 0.33
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...想学...小猫...喵～  
+...彩虹...呜哇～🌈  
+...圆宝...摸摸...小猫...呀～  
+（突然停顿半秒，指尖无意识捏住衣角）  
+姐姐...早呀...小猫会追彩虹...吃吃糖糖呀！  
+（说完立刻歪头，眼睛眨两下，像忘了自己说了什么）  
+...喵？...糖糖？...唔～",5158.092975616455,2.5,84.4,1,551,2,1,2,语言学语期,False,True,
+81,2026-06-13T14:53:07.856463,圆宝今天有没有看到小蝴蝶呀？它飞来飞去，翅膀亮闪闪的～,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 103,
+    ""branch_human_cognition"": 107
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.85,
+      ""妈妈-抱抱"": 0.72,
+      ""糖糖-巧克力"": 0.78,
+      ""蝴蝶-亮闪闪"": 0.41,
+      ""蝴蝶-飞来飞去"": 0.39
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...蝴蝶...亮闪闪...呀...呣～",5077.8021812438965,2.5,84.4,7,558,2,1,2,语言学语期,True,True,
+82,2026-06-13T14:53:13.290326,圆宝，今天想吃苹果还是香蕉呀？🍎🍌,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 105
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力 (3)"", ""抱抱 (2)"", ""妈妈 (5)"", ""爸爸 (2)"", ""糖糖 (3)""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.79,
+      ""苹果-香蕉"": 0.35
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...苹果...嘛...🍌...唔...圆宝...要...抱抱...🍎~",4635.401010513306,2.8,84.4,3,561,2,1,2,语言学语期,False,True,
+83,2026-06-13T14:53:19.620749,圆宝，今天想吃苹果还是香蕉呀？🍎🍌（轻轻把两个水果放在小盘子里，等你指一指～）,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 105,
+    ""branch_human_cognition"": 105
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.69,
+      ""苹果-香蕉"": 0.35
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...苹果...嘛？...香蕉...呀？...圆宝...指...指...🍎...唔...🍌...啵！
+```",5081.981182098389,3.0,84.7,9,570,2,1,2,语言学语期,True,True,
+84,2026-06-13T14:53:23.984182,圆宝，今天想吃小饼干还是小苹果呀？😋,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.75,
+      ""糖糖-巧克力"": 0.69,
+      ""小饼干-小苹果"": 0.31
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...要...小饼干...嘛~呣呣...",3485.3858947753906,2.9,84.5,3,573,2,1,2,语言学语期,False,True,
+85,2026-06-13T14:53:28.979005,圆宝今天学会新词了吗？来，跟叔叔/阿姨一起说——“小苹果”，好不好？🍎,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小苹果""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.75,
+      ""糖糖-巧克力"": 0.69,
+      ""小苹果-巧克力"": 0.31,
+      ""小苹果-抱抱"": 0.28
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...要...小苹果...嘛~",3874.886989593506,2.9,84.3,8,581,2,1,2,语言学语期,True,True,
+86,2026-06-13T14:53:33.841667,圆宝早呀～今天想学哪个新词呀？是“小猫”还是“苹果”？😊,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 108,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.72,
+      ""妈妈-抱抱"": 0.65,
+      ""糖糖-巧克力"": 0.68,
+      ""小猫-苹果"": 0.15,
+      ""早呀-小猫"": 0.33,
+      ""早呀-苹果"": 0.33
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...早呀...小猫...咪～！",3877.8939247131348,2.9,84.3,3,584,2,1,2,语言学语期,False,True,
+87,2026-06-13T14:53:38.921161,圆宝今天有没有学到新词呀？比如——“小猫”“摇摇”“抱抱”～来，跟叔叔/阿姨一起说一个试试？😊,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 105,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小猫"", ""摇摇""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.79,
+      ""抱抱-小猫"": 0.41,
+      ""小猫-摇摇"": 0.33
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...抱抱...小猫...嘛～",3869.8995113372803,3.1,84.3,8,592,2,1,2,语言学语期,True,True,
+88,2026-06-13T14:53:43.149719,圆宝，今天想吃小饼干还是小苹果呀？😊,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 100,
+    ""branch_human_cognition"": 100
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力 (3)"", ""抱抱 (2)"", ""妈妈 (5)"", ""爸爸 (2)"", ""糖糖 (3)""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.69
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小饼干...苹果...圆宝...要...要...抱抱~嘛！
+```",3458.6853981018066,2.9,84.3,3,595,2,1,2,语言学语期,False,True,
+89,2026-06-13T14:53:47.780345,圆宝，今天想吃苹果还是香蕉呀？🍎🍌,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 105
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.79,
+      ""苹果-香蕉"": 0.31
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...想...苹果...嘛~啵！🍌...唔...圆宝...要...香蕉...呀~",3535.7611179351807,3.2,84.0,7,602,2,1,2,语言学语期,True,True,
+90,2026-06-13T14:53:53.481490,圆宝今天学会说“小兔子跳跳”了吗？来，跟哥哥/姐姐一起念～🐰,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 108,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小兔子跳跳""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.69,
+      ""小兔子跳跳-哥哥/姐姐"": 0.45
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小兔子...跳跳...呀！🐰✨",4856.663465499878,3.2,84.0,3,605,2,1,2,语言学语期,False,True,
+91,2026-06-13T14:53:59.205410,圆宝，今天想吃小饼干还是小苹果呀？😋,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 105,
+    ""branch_human_cognition"": 105
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.79,
+      ""小饼干-小苹果"": 0.45
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小饼干...苹果...嘛？",4979.671239852905,2.2,84.0,9,614,2,1,2,语言学语期,True,True,
+92,2026-06-13T14:54:03.672312,圆宝，今天想吃小饼干还是小苹果呀？😋,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 105,
+    ""branch_human_cognition"": 108
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.72,
+      ""妈妈-抱抱"": 0.68,
+      ""糖糖-巧克力"": 0.75,
+      ""小饼干-小苹果"": 0.31,
+      ""小饼干-姐姐"": 0.29,
+      ""小苹果-姐姐"": 0.29
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小饼干...苹果...嘛？",3737.698554992676,3.8,84.2,3,617,2,1,2,语言学语期,False,True,
+93,2026-06-13T14:54:08.409054,圆宝今天学会新词了吗？来，跟哥哥一起说——“小兔子跳跳跳”～,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小兔子跳跳跳""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.85,
+      ""妈妈-抱抱"": 0.72,
+      ""糖糖-巧克力"": 0.78,
+      ""小兔子-跳跳跳"": 0.3
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...哥哥...小兔子...跳跳跳...呀~",3585.8023166656494,4.5,84.6,8,625,2,1,2,语言学语期,True,True,
+94,2026-06-13T14:54:13.209885,圆宝今天学会新词了吗？来跟哥哥/姐姐一起念：“小——苹——果” 🍎,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小苹果""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.69,
+      ""小苹果-糖糖"": 0.41,
+      ""小苹果-抱抱"": 0.33
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...要...苹果...嘛~啵！🍎",3682.918071746826,4.6,84.2,3,628,2,1,2,语言学语期,False,True,
+95,2026-06-13T14:54:17.535732,圆宝，今天想吃苹果还是香蕉呀？🍎🍌,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 105
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.79,
+      ""苹果-香蕉"": 0.35
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...苹果...嘛？...唔...🍌...圆宝...要...香蕉...呀~",3437.1867179870605,5.3,84.5,7,635,2,1,2,语言学语期,True,True,
+96,2026-06-13T14:54:22.538710,圆宝今天学会新词了吗？来，跟叔叔/阿姨一起说——“小兔子跳跳”～🐰,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖"", ""小兔子跳跳""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.79,
+      ""小兔子跳跳-兔子"": 0.35,
+      ""小兔子跳跳-跳跳"": 0.41
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...小兔子...跳跳...呀！🐰",3799.693822860718,3.5,84.6,2,637,2,1,2,语言学语期,False,True,
+97,2026-06-13T14:54:27.025871,圆宝早上好呀～今天想学哪个词呢？是“小猫”还是“太阳”？☀️,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 108,
+    ""branch_human_cognition"": 109
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.75,
+      ""糖糖-巧克力"": 0.69,
+      ""太阳-小猫"": 0.31,
+      ""早上-太阳"": 0.44
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...想学...小猫...呀～☀️",3662.9507541656494,5.2,84.8,7,644,2,1,2,语言学语期,True,True,
+98,2026-06-13T14:54:31.789016,圆宝，今天想吃苹果还是香蕉呀？🍎🍌,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 108
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.72,
+      ""妈妈-抱抱"": 0.65,
+      ""糖糖-巧克力"": 0.68,
+      ""苹果-香蕉"": 0.3,
+      ""苹果-姐姐"": 0.25,
+      ""香蕉-姐姐"": 0.25
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...苹果...嘛？...香蕉...唔...圆宝...要...抱抱...🍎",3837.432861328125,5.6,84.1,1,645,2,1,2,语言学语期,False,True,
+99,2026-06-13T14:54:36.800777,圆宝，今天想吃苹果还是香蕉呀？🍎🍌,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 102,
+    ""branch_human_cognition"": 108
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.72,
+      ""妈妈-抱抱"": 0.65,
+      ""糖糖-巧克力"": 0.68,
+      ""苹果-香蕉"": 0.3,
+      ""苹果-吃"": 0.45,
+      ""香蕉-吃"": 0.42
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...吃...苹果...嘛~🍌...唔...🍎...圆宝...要...抱抱...巧克力...呀~",4239.091634750366,6.0,84.4,6,651,2,1,2,语言学语期,True,True,
+100,2026-06-13T14:54:41.092959,圆宝，今天想学哪个新词呀？比如“小猫”“苹果”，还是“跳跳”？😊,"```json
+{
+  ""turn_id"": 1,
+  ""xp_vector"": {
+    ""branch_pet_intimacy"": 100,
+    ""branch_human_cognition"": 100
+  },
+  ""current_stage"": 2,
+  ""memory_matrix"": {
+    ""explicit_pedagogical_pool"": [""巧克力"", ""抱抱"", ""妈妈"", ""爸爸"", ""糖糖""],
+    ""implicit_ambient_buffer"": {
+      ""巧克力-抱抱"": 0.82,
+      ""妈妈-抱抱"": 0.76,
+      ""糖糖-巧克力"": 0.79
+    }
+  },
+  ""runtime_filters"": {
+    ""text_fragmentation_ratio"": 0.5,
+    ""spontaneous_emergence_trigger"": false
+  }
+}
+...学...小猫...咪？",3194.5853233337402,3.3,84.1,1,652,2,1,2,语言学语期,False,True,

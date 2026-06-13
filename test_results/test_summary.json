@@ -1,0 +1,43 @@
+{
+  "test_info": {
+    "rounds": 100,
+    "duration": 890.472705
+  },
+  "latency_stats": {
+    "mean": 883.9078426361084,
+    "median": 879.2815208435059,
+    "std": 159.2229255516235,
+    "p95": 1127.7537822723389,
+    "p99": 1335.307402610779
+  },
+  "resource_stats": {
+    "cpu_mean": 2.7320000000000007,
+    "cpu_max": 8.3,
+    "ram_mean": 87.21600000000001,
+    "ram_max": 90.9
+  },
+  "growth_stats": {
+    "final_total_xp": 1091,
+    "total_xp_gained": 983,
+    "success_rate": 1.0,
+    "growth_marker_rate": 1.0
+  },
+  "final_status": {
+    "round": 100,
+    "timestamp": "2026-06-12T15:26:30.494059",
+    "input": "圆宝，星光伴奏版里，小丑鱼是不是还即兴加了段泡泡独奏呀？",
+    "response": "全能表达期处理完成",
+    "latency_ms": 878.9844512939453,
+    "cpu_after": 3.9,
+    "ram_after": 85.9,
+    "xp_gained": 11,
+    "total_xp": 1091,
+    "emotion_level": 4,
+    "cognition_level": 2,
+    "phase": 3,
+    "phase_name": "全能表达期",
+    "has_growth_marker": true,
+    "success": true,
+    "error": ""
+  }
+}
