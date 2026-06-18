@@ -20,7 +20,7 @@ dashscope.api_key = QIANWEN_API_KEY
 
 
 class EmergenceScheduler:
-    """自发性认知涌现调度器"""
+    """自发性认知涌现调度器（强制使用云端记忆库）"""
     
     def __init__(self, config_path: str = "profile_config.json"):
         self.config = self._load_config(config_path)
@@ -31,6 +31,14 @@ class EmergenceScheduler:
         self.max_buffer_size = 5  # 最大缓冲区容量，防止积压
         self.session_emergence_count = 0  # 当前会话周期的涌现次数
         self.max_session_emergences = 5  # 每会话周期最大涌现次数
+        
+        # 强制初始化云端记忆库
+        try:
+            from memory_library import MemoryLibrary
+            self.cloud_memory = MemoryLibrary(enable_cloud=True)
+            print("☁️ 自主涌现调度器已连接云端记忆库（强制）")
+        except Exception as e:
+            raise RuntimeError(f"❌ 初始化云端记忆库失败: {e}")
     
     def reset_session(self):
         """重置会话周期（用户说话后调用）"""
@@ -63,13 +71,12 @@ class EmergenceScheduler:
                 return default_config
         return default_config
     
-    def _generate_epiphany_sentence(self, words: List[str], memory_matrix, recent_words: List[str] = None) -> Optional[str]:
+    def _generate_epiphany_sentence(self, words: List[str], recent_words: List[str] = None) -> Optional[str]:
         """
-        使用大模型生成顿悟句子
+        使用大模型生成顿悟句子（强制使用云端记忆库）
 
         Args:
             words: 成熟词汇列表
-            memory_matrix: 记忆矩阵实例（用于获取共现词）
             recent_words: 最近使用的词汇列表（用于话题时效性）
 
         Returns:
@@ -78,13 +85,16 @@ class EmergenceScheduler:
         if len(words) < 2:
             return None
 
-        # 基于共现关系选择语义相关的词汇
+        # 基于共现关系选择语义相关的词汇（强制使用云端）
         if recent_words and len(recent_words) >= 2:
-            # 从最近词汇中选择一个作为种子
-            seed_word = recent_words[0] if recent_words else random.choice(words)
+            # 优先从最近词汇中选择词元级词汇（长度>=2）作为种子
+            multi_char_words = [w for w in recent_words if len(w) >= 2]
+            seed_word = multi_char_words[0] if multi_char_words else recent_words[0]
 
-            # 获取该词的共现词（语义相关）
-            cooccurrence_words = memory_matrix.get_implicit_cooccurrence(seed_word, top_k=5)
+            # 获取该词的共现词（语义相关）- 强制使用云端
+            cooccurrence_words = self.cloud_memory.get_implicit_cooccurrence(seed_word, top_k=5)
+            print(f"☁️ 从云端获取 '{seed_word}' 的共现词: {cooccurrence_words}")
+            
             if cooccurrence_words:
                 # 选择共现词中频次最高的2-3个
                 selected_words = [seed_word]
@@ -328,12 +338,9 @@ class EmergenceScheduler:
         
         return random.choice(patterns)
     
-    def scan_and_generate(self, memory_matrix) -> bool:
+    def scan_and_generate(self) -> bool:
         """
-        扫描隐性记忆库并尝试生成涌现句子
-        
-        Args:
-            memory_matrix: 记忆矩阵实例
+        扫描云端记忆库并尝试生成涌现句子（强制使用云端）
         
         Returns:
             是否成功生成涌现句子
@@ -341,20 +348,19 @@ class EmergenceScheduler:
         if not self.is_enabled:
             return False
         
-        # 获取成熟词汇（使用更低的阈值方便测试）
-        mature_words = memory_matrix.get_mature_words(
-            threshold=0.05,
+        # 获取成熟词汇（强制使用云端）
+        mature_words = self.cloud_memory.get_mature_words(
             min_occurrences=self.config["stage_2_cognitive_twin_track"]["co_occurrence_threshold"]
         )
+        print(f"☁️ 涌现调度器扫描云端: 发现 {len(mature_words)} 个成熟词汇")
         
-        print(f"🔍 涌现调度器扫描: 发现 {len(mature_words)} 个成熟词汇")
-        
-        # 获取最近使用的词汇（用于话题时效性）
-        recent_words = memory_matrix.get_recent_words(seconds=300)  # 最近5分钟的词汇
+        # 获取最近使用的词汇（强制使用云端）
+        recent_words = self.cloud_memory.get_recent_words(seconds=300)  # 最近5分钟的词汇
+        print(f"☁️ 从云端获取最近词汇: {recent_words}")
         
         if len(mature_words) >= self.config["stage_2_cognitive_twin_track"]["min_mature_words"]:
-            # 尝试生成涌现句子（传递记忆矩阵用于共现查询）
-            sentence = self._generate_epiphany_sentence(mature_words, memory_matrix, recent_words)
+            # 尝试生成涌现句子（强制使用云端）
+            sentence = self._generate_epiphany_sentence(mature_words, recent_words)
             if sentence:
                 # 使用栈结构：新句子插入到前面（最新的优先播放）
                 self.epiphany_buffer.insert(0, sentence)

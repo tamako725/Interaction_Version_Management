@@ -22,6 +22,7 @@ import struct #二进制数据打包/解包，用于解析 RTC 字幕消息的 T
 import base64 #Base64 编解码，用于处理签名中的二进制数据
 from datetime import datetime, timezone
 from typing import Dict, Any, Optional, List
+from collections import defaultdict
 """import jieba
 from rank_bm25 import BM25Okapi
 """
@@ -52,24 +53,155 @@ RELATION_WORDS = {
     "姐姐", "哥哥", "妈妈", "爸爸", "圆宝", "宝宝", "宝贝", "乖乖"
 }
 
+# 常用中文词汇字典（用于简单分词方案）
+COMMON_CHINESE_WORDS = set([
+    # 人物关系
+    '妈妈', '爸爸', '哥哥', '姐姐', '妹妹', '弟弟', '爷爷', '奶奶', '外公', '外婆',
+    '宝宝', '宝贝', '孩子', '小朋友', '圆宝',
+    
+    # 生日相关
+    '生日', '蛋糕', '蜡烛', '礼物', '气球', '派对', '许愿', '吹蜡烛', '切蛋糕', '唱生日歌',
+    '生日帽', '生日蛋糕', '生日礼物',
+    
+    # 日常物品
+    '巧克力', '牛奶', '饼干', '糖果', '水果', '水', '饭', '菜', '汤',
+    
+    # 常见动物
+    '狗狗', '猫猫', '小鸟', '小鱼', '兔子', '熊猫', '老虎', '大象',
+    
+    # 自然现象
+    '太阳', '月亮', '星星', '雨', '云', '风', '雪',
+    
+    # 动作词汇
+    '抱抱', '亲亲', '吃吃', '玩玩', '睡觉', '走走', '看看', '听听', '说说',
+    '唱歌', '跳舞', '画画', '写字', '看书', '玩耍', '散步', '跑步',
+    
+    # 情感表达
+    '开心', '快乐', '高兴', '难过', '伤心', '喜欢', '爱', '谢谢', '对不起',
+    
+    # 时间相关
+    '今天', '明天', '昨天', '现在', '刚才', '马上', '一会儿',
+    
+    # 其他常用词
+    '什么', '怎么', '为什么', '哪里', '谁', '多少', '哪个',
+    '这', '那', '这里', '那里', '这些', '那些',
+    '是', '有', '在', '要', '会', '能', '想', '知道', '看见',
+    '一起', '我们', '你们', '他们', '大家',
+    '漂亮', '可爱', '好看', '好吃', '好玩',
+    '大', '小', '多', '少', '长', '短', '高', '矮', '胖', '瘦',
+    '上', '下', '左', '右', '前', '后', '里', '外',
+    '一', '二', '三', '四', '五', '六', '七', '八', '九', '十',
+    '岁', '天', '月', '年', '个', '只', '条', '本', '件',
+])
+
 def _simple_tokenize(text: str) -> List[str]:
-    """简单分词回退方案"""
+    """
+    使用大模型进行中文分词（词元级分词）
+    优先调用大模型，失败时回退到简单分词方案
+    """
+    # 先尝试使用大模型分词
+    try:
+        return _tokenize_with_llm(text)
+    except Exception as e:
+        print(f"⚠️ 大模型分词失败，使用简单分词方案: {e}")
+        return _simple_tokenize_fallback(text)
+
+def _tokenize_with_llm(text: str) -> List[str]:
+    """
+    使用大模型进行分词
+    """
+    import dashscope
+    from config import QIANWEN_API_KEY
+    
+    if not QIANWEN_API_KEY:
+        raise ValueError("未配置QIANWEN_API_KEY")
+    
+    dashscope.api_key = QIANWEN_API_KEY
+    
+    # 构建分词请求
+    messages = [
+        {"role": "system", "content": "你是一个中文分词专家。请将给定的中文文本分词为词元级词汇（以词为最小单位，不是单个字）。请用空格分隔词汇，不要添加任何其他解释。"},
+        {"role": "user", "content": f"请分词：{text}"}
+    ]
+    
+    response = dashscope.Generation.call(
+        model="qwen-plus",
+        messages=messages,
+        result_format='message'
+    )
+    
+    content = response['output']['choices'][0]['message']['content']
+    words = [w.strip() for w in content.split() if w.strip()]
+    
+    # 过滤噪声词
+    noise_words = {'周', '午', '上', '关', '键', '词', '的', '是', '在', '有', '和', '了', '我', '你', '他', '她', '它', '这', '那', '个', '些', '么', '都', '就', '也', '很', '还', '要', '会', '可以', '能', '应该', '因为', '所以', '但是', '如果', '虽然', '还是', '或者', '以及', '等等', '显性', '隐性', '记忆', '已保存', '对话', '写入', '库'}
+    
+    filtered_words = [w for w in words if w not in noise_words and len(w) >= 1]
+    
+    return filtered_words
+
+def _simple_tokenize_fallback(text: str) -> List[str]:
+    """
+    改进的简单分词方案（词元级分词）- 作为大模型分词的回退方案
+    优先识别完整词汇，而不是拆分成单个字
+    """
+    # 先清理文本中的结构化噪声
+    import re
+    cleaned_text = text
+    
+    # 移除日期时间格式
+    cleaned_text = re.sub(r'\d{4}-\d{2}-\d{2} \d{2}:\d{2}', '', cleaned_text)
+    cleaned_text = re.sub(r'\d{4}/\d{2}/\d{2}', '', cleaned_text)
+    cleaned_text = re.sub(r'\d{2}:\d{2}:\d{2}', '', cleaned_text)
+    
+    # 移除结构化标记
+    cleaned_text = re.sub(r'关键词:.*?(\||$)', '', cleaned_text)
+    cleaned_text = re.sub(r'\[explicit\]', '', cleaned_text)
+    cleaned_text = re.sub(r'\[implicit\]', '', cleaned_text)
+    cleaned_text = re.sub(r'user_id:.*?(\s|$)', '', cleaned_text)
+    cleaned_text = re.sub(r'memory_type:.*?(\s|$)', '', cleaned_text)
+    
+    # 移除英文字母和纯数字
+    cleaned_text = re.sub(r'[a-zA-Z]+', '', cleaned_text)
+    cleaned_text = re.sub(r'\d+', '', cleaned_text)
+    
     words = []
-    current_word = ""
-    for char in text:
-        if '\u4e00' <= char <= '\u9fff':  # 中文字符
-            if current_word:
-                words.append(current_word)
-                current_word = ""
-            words.append(char)
-        elif char.isalnum():
-            current_word += char
-        else:
-            if current_word:
-                words.append(current_word)
-                current_word = ""
-    if current_word:
-        words.append(current_word)
+    i = 0
+    text_len = len(cleaned_text)
+    
+    # 噪声词汇列表（需要过滤）
+    noise_words = {'周', '午', '上', '关', '键', '词', '的', '是', '在', '有', '和', '了', '我', '你', '他', '她', '它', '这', '那', '个', '些', '么', '都', '就', '也', '很', '还', '要', '会', '可以', '能', '应该', '因为', '所以', '但是', '如果', '虽然', '还是', '或者', '以及', '等等', '显性', '隐性', '记忆', '已保存', '对话', '写入', '库'}
+    
+    while i < text_len:
+        matched = False
+        
+        # 优先尝试匹配3字词
+        if i + 3 <= text_len:
+            candidate = cleaned_text[i:i+3]
+            if candidate in COMMON_CHINESE_WORDS:
+                if candidate not in noise_words:
+                    words.append(candidate)
+                i += 3
+                matched = True
+        
+        # 尝试匹配2字词
+        if not matched and i + 2 <= text_len:
+            candidate = cleaned_text[i:i+2]
+            if candidate in COMMON_CHINESE_WORDS:
+                if candidate not in noise_words:
+                    words.append(candidate)
+                i += 2
+                matched = True
+        
+        # 尝试匹配1字（仅当不是中文字符或不在常用词表中）
+        if not matched:
+            char = cleaned_text[i]
+            if '\u4e00' <= char <= '\u9fff':  # 中文字符
+                # 过滤掉单字噪声
+                if char not in noise_words:
+                    words.append(char)
+            i += 1
+    
     return words
 
 def tokenize_with_filter(text: str, filter_cold: bool = True) -> List[str]:
@@ -395,6 +527,327 @@ def get_profile_memory_api(user_text: str): # 检索画像记忆
             print(f"❌ 检索记忆库失败: {response.status_code} - {response.text}")
     except Exception as e:
         print(f"❌ 记忆库请求异常: {e}")
+
+# ==================== 云端记忆检索 API（用于自主涌现和模拟说话） ====================
+
+def search_long_memory_api(query: str, top_k: int = 10) -> List[str]:
+    """
+    搜索云端长期记忆（用于自主涌现）
+    
+    Args:
+        query: 搜索关键词
+        top_k: 返回结果数量
+        
+    Returns:
+        相关记忆内容列表
+    """
+    if not MEMORY_CONFIG["Enable"]:
+        print("⚠️ 云端同步未启用")
+        return []
+    
+    api_key = MEMORY_CONFIG["api_key"]
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json"
+    }
+    data = {
+        "collection_name": MEMORY_CONFIG['ProviderParams']['collection_name'],
+        "project_name": "default",
+        "query": query,
+        "filter": {
+            "user_id": User_id,
+            "memory_type": ["event_v1"]
+        },
+        "limit": top_k,
+        "time_decay_config": {
+            "weight": 0.5,
+            "no_decay_period": 1
+        }
+    }
+    
+    try:
+        response = requests.post(
+            "https://api-knowledgebase.mlp.cn-beijing.volces.com/api/memory/event/search",
+            headers=headers,
+            json=data,
+            timeout=5
+        )
+        if response.status_code == 200:
+            result = json.loads(response.content.decode('utf-8'))
+            count = result['data']['count']
+            result_list = result['data']['result_list']
+            
+            memories = []
+            for item in result_list[:count]:
+                original_messages = item['memory_info']['original_messages']
+                if original_messages:
+                    memories.append(original_messages)
+            print(f"☁️ 云端搜索完成: 找到 {len(memories)} 条相关记忆")
+            return memories
+        else:
+            print(f"❌ 云端搜索失败: {response.status_code} - {response.text}")
+            return []
+    except Exception as e:
+        print(f"❌ 云端搜索异常: {e}")
+        return []
+
+def get_mature_words_from_cloud(min_occurrences: int = 3) -> List[str]:
+    """
+    从云端获取成熟词汇（用于自主涌现）
+    
+    Args:
+        min_occurrences: 最小出现次数
+        
+    Returns:
+        成熟词汇列表（词元级，非字元级）
+    """
+    if not MEMORY_CONFIG["Enable"]:
+        print("⚠️ 云端同步未启用")
+        return []
+    
+    try:
+        # 搜索所有记忆来提取词汇
+        api_key = MEMORY_CONFIG["api_key"]
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+        data = {
+            "collection_name": MEMORY_CONFIG['ProviderParams']['collection_name'],
+            "project_name": "default",
+            "query": "",  # 空查询获取所有记忆
+            "filter": {
+                "user_id": User_id,
+                "memory_type": ["event_v1"]
+            },
+            "limit": 200
+        }
+        
+        response = requests.post(
+            "https://api-knowledgebase.mlp.cn-beijing.volces.com/api/memory/event/search",
+            headers=headers,
+            json=data,
+            timeout=5
+        )
+        
+        if response.status_code == 200:
+            result = json.loads(response.content.decode('utf-8'))
+            result_list = result['data']['result_list']
+            
+            # 收集所有原始文本
+            all_text = ""
+            for item in result_list:
+                original_messages = item['memory_info']['original_messages']
+                if original_messages:
+                    all_text += original_messages + " "
+            
+            # 使用改进的分词方案对所有文本进行分词（词元级）
+            tokenized_words = _simple_tokenize(all_text)
+            
+            # 统计词汇频次
+            word_counts = defaultdict(int)
+            for word in tokenized_words:
+                word_counts[word] += 1
+            
+            # 筛选成熟词汇
+            mature_words = [word for word, count in word_counts.items() if count >= min_occurrences]
+            print(f"☁️ 从云端提取成熟词汇: {len(mature_words)} 个")
+            return mature_words
+        else:
+            print(f"❌ 获取成熟词汇失败: {response.status_code}")
+            return []
+    except Exception as e:
+        print(f"❌ 获取成熟词汇异常: {e}")
+        return []
+
+def get_cooccurrence_from_cloud(word: str, top_k: int = 5) -> List[tuple]:
+    """
+    从云端获取词汇的共现词（用于自主涌现）
+    
+    Args:
+        word: 查询词
+        top_k: 返回前k个共现词
+        
+    Returns:
+        共现词列表 [(词, 权重), ...]
+    """
+    if not MEMORY_CONFIG["Enable"]:
+        print("⚠️ 云端同步未启用")
+        return []
+    
+    try:
+        # 搜索包含该词的记忆
+        api_key = MEMORY_CONFIG["api_key"]
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+        data = {
+            "collection_name": MEMORY_CONFIG['ProviderParams']['collection_name'],
+            "project_name": "default",
+            "query": word,
+            "filter": {
+                "user_id": User_id,
+                "memory_type": ["event_v1"]
+            },
+            "limit": 50
+        }
+        
+        response = requests.post(
+            "https://api-knowledgebase.mlp.cn-beijing.volces.com/api/memory/event/search",
+            headers=headers,
+            json=data,
+            timeout=5
+        )
+        
+        if response.status_code == 200:
+            result = json.loads(response.content.decode('utf-8'))
+            result_list = result['data']['result_list']
+            
+            # 收集所有包含该词的文本
+            all_text = ""
+            for item in result_list:
+                original_messages = item['memory_info']['original_messages']
+                if original_messages:
+                    all_text += original_messages + " "
+            
+            # 使用改进的分词方案进行词元级分词
+            tokenized_words = _simple_tokenize(all_text)
+            
+            # 统计共现词（排除查询词本身和常见噪声词）
+            noise_words = {
+                # 结构化噪声
+                'user_A', 'user', 'user_id', 'memory_type', 'explicit', 'implicit',
+                '关键词', '时间', '类型', '内容', 'event_v1', 'collection', 'project',
+                # 时间相关
+                '周', '午', '上', '下', '今天', '明天', '昨天', '现在', '刚才',
+                # 标点符号和格式
+                ':', '|', '、', '-', '_', '.', ',', '，', '。', '！', '？', '：', '；',
+                # 停用词
+                '的', '是', '在', '有', '和', '了', '我', '你', '他', '她', '它', 
+                '这', '那', '个', '些', '么', '都', '就', '也', '很', '还', '要', 
+                '会', '可以', '能', '应该', '因为', '所以', '但是', '如果', '虽然', 
+                '还是', '或者', '以及', '等等',
+                # 时间戳格式
+                '2026-06-18', '16:55', '16:56', '下午', '周四'
+            }
+            cooccurrence_counts = defaultdict(int)
+            for w in tokenized_words:
+                # 过滤噪声词、查询词本身、以及长度为1的单字（除非是重要词汇）
+                if w != word and w not in noise_words and (len(w) >= 2 or w in {'圆宝', '哥', '姐', '爸', '妈'}):
+                    cooccurrence_counts[w] += 1
+            
+            # 排序并返回
+            cooccurrences = sorted(cooccurrence_counts.items(), key=lambda x: x[1], reverse=True)[:top_k]
+            print(f"☁️ '{word}' 的共现词: {cooccurrences}")
+            return cooccurrences
+        else:
+            print(f"❌ 获取共现词失败: {response.status_code}")
+            return []
+    except Exception as e:
+        print(f"❌ 获取共现词异常: {e}")
+        return []
+
+def get_recent_words_from_cloud(seconds: int = 300) -> List[str]:
+    """
+    从云端获取最近使用的词汇（用于自主涌现）
+    
+    Args:
+        seconds: 时间窗口（秒）
+        
+    Returns:
+        最近使用的词汇列表
+    """
+    if not MEMORY_CONFIG["Enable"]:
+        print("⚠️ 云端同步未启用")
+        return []
+    
+    try:
+        api_key = MEMORY_CONFIG["api_key"]
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+        data = {
+            "collection_name": MEMORY_CONFIG['ProviderParams']['collection_name'],
+            "project_name": "default",
+            "query": "",
+            "filter": {
+                "user_id": User_id,
+                "memory_type": ["event_v1"]
+            },
+            "limit": 50
+        }
+        
+        # 只有当时间窗口大于1小时时才添加时间衰减配置
+        # 避免no_decay_period为0导致API报错
+        hours = seconds / 3600
+        if hours >= 1:
+            data["time_decay_config"] = {
+                "weight": 1.0,
+                "no_decay_period": int(hours)  # 转换为小时
+            }
+        
+        response = requests.post(
+            "https://api-knowledgebase.mlp.cn-beijing.volces.com/api/memory/event/search",
+            headers=headers,
+            json=data,
+            timeout=5
+        )
+        
+        if response.status_code == 200:
+            result = json.loads(response.content.decode('utf-8'))
+            result_list = result['data']['result_list']
+            
+            # 收集所有原始文本
+            all_text = ""
+            for item in result_list:
+                original_messages = item['memory_info']['original_messages']
+                if original_messages:
+                    all_text += original_messages + " "
+            
+            # 使用改进的分词方案进行词元级分词
+            tokenized_words = _simple_tokenize(all_text)
+            
+            # 过滤噪声词
+            noise_words = {
+                # 结构化噪声
+                'user_A', 'user', 'user_id', 'memory_type', 'explicit', 'implicit',
+                '关键词', '时间', '类型', '内容', 'event_v1', 'collection', 'project',
+                # 时间相关
+                '周', '午', '上', '下', '今天', '明天', '昨天', '现在', '刚才',
+                # 标点符号和格式
+                ':', '|', '、', '-', '_', '.', ',', '，', '。', '！', '？', '：', '；',
+                # 停用词
+                '的', '是', '在', '有', '和', '了', '我', '你', '他', '她', '它', 
+                '这', '那', '个', '些', '么', '都', '就', '也', '很', '还', '要', 
+                '会', '可以', '能', '应该', '因为', '所以', '但是', '如果', '虽然', 
+                '还是', '或者', '以及', '等等',
+                # 时间戳格式
+                '2026-06-18', '16:55', '16:56', '下午'
+            }
+            
+            # 统计词汇频次（过滤噪声词和单字）
+            word_counts = defaultdict(int)
+            for word in tokenized_words:
+                # 过滤噪声词和长度为1的单字（除非是重要词汇）
+                if word not in noise_words and (len(word) >= 2 or word in {'圆宝', '哥', '姐', '爸', '妈'}):
+                    word_counts[word] += 1
+            
+            # 按频次排序并返回
+            recent_words = sorted(word_counts.items(), key=lambda x: x[1], reverse=True)
+            print(f"☁️ 从云端获取最近词汇: {len(recent_words)} 个")
+            return [word for word, count in recent_words[:20]]
+        else:
+            print(f"❌ 获取最近词汇失败: {response.status_code}")
+            print(f"   响应内容: {response.content[:200]}")
+            # 失败时回退到获取成熟词汇的方法
+            print("   回退到获取成熟词汇...")
+            return get_mature_words_from_cloud(min_occurrences=1)[:20]
+    except Exception as e:
+        print(f"❌ 获取最近词汇异常: {e}")
+        return []
+
 # ==================== AccessToken 生成 ====================
 try:
     from .auth import AccessToken as RTC_Token, PrivSubscribeStream, PrivPublishStream

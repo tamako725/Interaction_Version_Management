@@ -21,8 +21,14 @@ from .core import (
     retrieve_relevant_memories,
     send_to_long_memory_api,
     get_event_memory_api,
-    get_profile_memory_api
+    get_profile_memory_api,
+    search_long_memory_api,
+    get_mature_words_from_cloud,
+    get_cooccurrence_from_cloud,
+    get_recent_words_from_cloud
 )
+
+from .cache_manager import CacheManager
 
 
 class MemoryLibrary:
@@ -39,7 +45,8 @@ class MemoryLibrary:
         self,
         storage_path: Optional[str] = None,
         enable_cloud: Optional[bool] = None,
-        config_path: Optional[str] = None
+        config_path: Optional[str] = None,
+        enable_cache: bool = True
     ):
         """
         初始化记忆库
@@ -48,6 +55,7 @@ class MemoryLibrary:
             storage_path: 本地存储文件路径（默认为 ./MEMORY.md）
             enable_cloud: 是否启用云端同步（默认从配置文件读取）
             config_path: 配置文件路径（默认为 ./config.json）
+            enable_cache: 是否启用本地缓存（默认启用，提升速度）
         """
         self.config_path = config_path or os.path.join(os.path.dirname(__file__), "config.json")
         self.storage_path = storage_path or os.path.join(os.path.dirname(__file__), "MEMORY.md")
@@ -58,6 +66,10 @@ class MemoryLibrary:
             self.config["memory"]["Enable"] = enable_cloud
         
         self._update_global_config()
+        
+        # 初始化缓存管理器
+        self.cache_manager = CacheManager() if enable_cache else None
+        print(f"📦 缓存状态: {'启用' if enable_cache else '禁用'}")
         
         print(f"✅ 记忆库已初始化")
         print(f"   存储路径: {self.storage_path}")
@@ -215,6 +227,113 @@ class MemoryLibrary:
             return []
         except Exception as e:
             print(f"❌ 云端搜索失败: {e}")
+            return []
+    
+    # ==================== 云端记忆检索（用于自主涌现和模拟说话） ====================
+    
+    def search_cloud(self, query: str, top_k: int = 10) -> List[str]:
+        """
+        搜索云端长期记忆
+        
+        Args:
+            query: 搜索关键词
+            top_k: 返回结果数量
+        
+        Returns:
+            相关记忆内容列表
+        """
+        if not self.config["memory"]["Enable"]:
+            print("⚠️ 云端同步未启用")
+            return []
+        
+        try:
+            results = search_long_memory_api(query, top_k)
+            return results
+        except Exception as e:
+            print(f"❌ 云端搜索失败: {e}")
+            return []
+    
+    def get_mature_words(self, min_occurrences: int = 3) -> List[str]:
+        """
+        从云端获取成熟词汇（用于自主涌现）
+        
+        Args:
+            min_occurrences: 最小出现次数
+        
+        Returns:
+            成熟词汇列表
+        """
+        if not self.config["memory"]["Enable"]:
+            print("⚠️ 云端同步未启用")
+            return []
+        
+        try:
+            # 使用缓存
+            if self.cache_manager:
+                words = self.cache_manager.get_mature_words(
+                    lambda: get_mature_words_from_cloud(min_occurrences)
+                )
+            else:
+                words = get_mature_words_from_cloud(min_occurrences)
+            return words
+        except Exception as e:
+            print(f"❌ 获取成熟词汇失败: {e}")
+            return []
+    
+    def get_implicit_cooccurrence(self, word: str, top_k: int = 5) -> List[tuple]:
+        """
+        从云端获取词汇的共现词（用于自主涌现）
+        
+        Args:
+            word: 查询词
+            top_k: 返回前k个共现词
+        
+        Returns:
+            共现词列表 [(词, 权重), ...]
+        """
+        if not self.config["memory"]["Enable"]:
+            print("⚠️ 云端同步未启用")
+            return []
+        
+        try:
+            # 使用缓存
+            if self.cache_manager:
+                cooccurrences = self.cache_manager.get_cooccurrence(
+                    word,
+                    lambda: get_cooccurrence_from_cloud(word, top_k)
+                )
+            else:
+                cooccurrences = get_cooccurrence_from_cloud(word, top_k)
+            return cooccurrences
+        except Exception as e:
+            print(f"❌ 获取共现词失败: {e}")
+            return []
+    
+    def get_recent_words(self, seconds: int = 300) -> List[str]:
+        """
+        从云端获取最近使用的词汇（用于自主涌现）
+        
+        Args:
+            seconds: 时间窗口（秒）
+        
+        Returns:
+            最近使用的词汇列表
+        """
+        if not self.config["memory"]["Enable"]:
+            print("⚠️ 云端同步未启用")
+            return []
+        
+        try:
+            # 使用缓存
+            if self.cache_manager:
+                words = self.cache_manager.get_recent_words(
+                    lambda: get_recent_words_from_cloud(seconds)
+                )
+            else:
+                words = get_recent_words_from_cloud(seconds)
+            return words
+        except Exception as e:
+            print(f"❌ 获取最近词汇失败: {e}")
             return []
     
     def enable_cloud_sync(self, api_key: str, collection_name: str) -> bool:
