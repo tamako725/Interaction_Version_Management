@@ -1,10 +1,10 @@
 {
   "system_class": "Yuanbao_Acoustic_Agent",
-  "speaking_xp": 259,
+  "speaking_xp": 291,
   "growth_branches": {
     "branch_pet_intimacy": {
       "branch_level": 3,
-      "current_xp": 629,
+      "current_xp": 547,
       "level_up_thresholds": [
         100,
         300,
@@ -15,8 +15,8 @@
       ]
     },
     "branch_human_cognition": {
-      "branch_level": 1,
-      "current_xp": 102,
+      "branch_level": 2,
+      "current_xp": 244,
       "level_up_thresholds": [
         150,
         400,

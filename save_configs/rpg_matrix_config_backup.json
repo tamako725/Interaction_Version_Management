@@ -1,0 +1,50 @@
+{
+  "system_class": "Yuanbao_Acoustic_Agent",
+  "speaking_xp": 228,
+  "growth_branches": {
+    "branch_pet_intimacy": {
+      "branch_level": 3,
+      "current_xp": 423,
+      "level_up_thresholds": [
+        100,
+        300,
+        800
+      ],
+      "unlocked_nodes": [
+        "non_verbal_humming"
+      ]
+    },
+    "branch_human_cognition": {
+      "branch_level": 2,
+      "current_xp": 313,
+      "level_up_thresholds": [
+        150,
+        400,
+        1000
+      ],
+      "unlocked_nodes": [
+        "explicit_echo"
+      ]
+    }
+  },
+  "interaction_tools_matrix": {
+    "tool_vocal_motherese": {
+      "target_branch_allocation": {
+        "branch_pet_intimacy": 0.8,
+        "branch_human_cognition": 0.2
+      }
+    },
+    "tool_explicit_teaching": {
+      "target_branch_allocation": {
+        "branch_pet_intimacy": 0.1,
+        "branch_human_cognition": 0.9
+      }
+    },
+    "tool_ambient_eavesdropping": {
+      "target_branch_allocation": {
+        "branch_pet_intimacy": 0.3,
+        "branch_human_cognition": 0.7
+      }
+    }
+  }
+}

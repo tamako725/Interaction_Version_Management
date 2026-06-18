@@ -29,6 +29,35 @@ TEST_RESULTS = []
 OUTPUT_DIR = "test_results"
 OUTPUT_FILE = os.path.join(OUTPUT_DIR, "baseline_results.csv")
 
+# 模型配置 - 支持回退
+PRIMARY_MODEL = "qwen-max"
+FALLBACK_MODEL = "qwen-plus"
+
+def call_with_fallback(messages):
+    """
+    调用大模型，支持自动回退机制
+    
+    Args:
+        messages: 对话消息列表
+        
+    Returns:
+        模型响应内容
+    """
+    for model in [PRIMARY_MODEL, FALLBACK_MODEL]:
+        try:
+            response = dashscope.Generation.call(
+                model=model,
+                messages=messages,
+                result_format='message'
+            )
+            return response['output']['choices'][0]['message']['content']
+        except Exception as e:
+            print(f"⚠️ 模型 {model} 调用失败: {e}")
+            if model == FALLBACK_MODEL:
+                raise  # 最后一个模型也失败，抛出异常
+    
+    raise RuntimeError("所有模型调用均失败")
+
 class BaselineStressTest:
     """Baseline 压力测试类"""
     
@@ -63,12 +92,7 @@ class BaselineStressTest:
         ]
         
         try:
-            response = dashscope.Generation.call(
-                model="qwen-plus",
-                messages=messages,
-                result_format='message'
-            )
-            content = response['output']['choices'][0]['message']['content']
+            content = call_with_fallback(messages)
             return content.strip()
         except Exception as e:
             print(f"❌ 用户输入生成失败: {e}")
@@ -184,12 +208,13 @@ class BaselineStressTest:
         ]
         
         try:
-            response = dashscope.Generation.call(
-                model="qwen-plus",
-                messages=messages,
-                result_format='message'
-            )
-            content = response['output']['choices'][0]['message']['content']
+            content = call_with_fallback(messages)
+            
+            # 检查响应是否有效
+            if content is None or content.strip() == "":
+                return "...唔...不知道呢..."
+            
+            # 安全地提取响应内容
             return content.strip()
         except Exception as e:
             print(f"❌ Baseline 响应生成失败: {e}")
@@ -309,6 +334,51 @@ class BaselineStressTest:
         
         # 输出统计摘要
         self._print_summary()
+    
+    def run_single_round(self, user_input: str, round_num: int) -> dict:
+        """
+        运行单轮测试（用于小规模测试）
+        
+        Args:
+            user_input: 用户输入文本
+            round_num: 当前轮次
+            
+        Returns:
+            结果字典
+        """
+        self.current_round = round_num
+        
+        try:
+            T_start = time.time()
+            
+            # 获取 Baseline 响应
+            response = self._get_baseline_response(user_input)
+            
+            T_end = time.time()
+            latency_ms = (T_end - T_start) * 1000
+            
+            # 模拟 XP 增长
+            xp_gained = max(1, int(time.time() % 10))
+            self.total_xp += xp_gained
+            
+            # 返回结果
+            return {
+                'response': response,
+                'xp': self.total_xp,
+                'phase': 2,
+                'latency_ms': latency_ms,
+                'success': True
+            }
+            
+        except Exception as e:
+            return {
+                'response': '',
+                'xp': self.total_xp,
+                'phase': 2,
+                'latency_ms': 0,
+                'success': False,
+                'error': str(e)
+            }
     
     def _get_phase_name(self, total_xp: int) -> str:
         """根据 XP 获取阶段名称"""

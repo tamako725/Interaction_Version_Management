@@ -46,18 +46,167 @@ except ImportError:
     CLOUD_MEMORY_AVAILABLE = False
     print("⚠️ 云端记忆库模块不可用")
 
-# 初始化系统
-modality_parser = ModalityParser()
-xp_system = XPSystem()
-memory_matrix = DualMemoryMatrix()
-emergence_scheduler = EmergenceScheduler()
 
-# 云端记忆库实例
-cloud_memory = None
-if CLOUD_MEMORY_AVAILABLE:
-    cloud_memory = MemoryLibrary()
-    print(f"☁️ 云端记忆库状态: {'已启用' if cloud_memory.config['memory']['Enable'] else '未启用'}")
+class StressTest:
+    """RPG-Voice 压力测试类"""
+    
+    def __init__(self):
+        # 获取项目根目录路径
+        self.root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        
+        self.modality_parser = ModalityParser()
+        # 使用绝对路径加载配置
+        config_path = os.path.join(self.root_dir, "save_configs", "rpg_matrix_config.json")
+        self.xp_system = XPSystem(config_path=config_path)
+        self.memory_matrix = DualMemoryMatrix()
+        self.emergence_scheduler = EmergenceScheduler()
+        
+        # 云端记忆库实例
+        self.cloud_memory = None
+        if CLOUD_MEMORY_AVAILABLE:
+            self.cloud_memory = MemoryLibrary()
+            print(f"☁️ 云端记忆库状态: {'已启用' if self.cloud_memory.config['memory']['Enable'] else '未启用'}")
+        
+        # 唱歌检测配置
+        self.SINGING_THRESHOLD = 0.10
+        self.SINGING_DURATION = 0.3
+        self.singing_buffer = []
+        self.singing_detected = False
+        
+        # 初始化 parrot_sys
+        parrot_sys.init_fragmenter(self.xp_system, self.memory_matrix)
+    
+    def init_new_session(self):
+        """初始化新会话（加载词组阶段存档）"""
+        phase_save_path = os.path.join(self.root_dir, "save_configs", "rpg_matrix_config_new1.json")
+        config_path = os.path.join(self.root_dir, "save_configs", "rpg_matrix_config.json")
+        backup_path = os.path.join(self.root_dir, "save_configs", "rpg_matrix_config_backup.json")
+        
+        if os.path.exists(phase_save_path):
+            if os.path.exists(config_path):
+                shutil.copy(config_path, backup_path)
+            shutil.copy(phase_save_path, config_path)
+            print(f"✅ 已加载词组阶段存档: {phase_save_path}")
+            # 重新初始化 XP 系统和记忆矩阵
+            self.xp_system = XPSystem(config_path=config_path)
+            self.memory_matrix = DualMemoryMatrix()
+            parrot_sys.init_fragmenter(self.xp_system, self.memory_matrix)
+        else:
+            print(f"⚠️ 词组阶段存档不存在: {phase_save_path}")
+    
+    def get_phase(self):
+        """获取当前阶段"""
+        return self.xp_system.get_global_stage()
+    
+    def get_speaking_probability(self):
+        """获取说话概率"""
+        stage, _ = self.get_phase()
+        total_xp = self.xp_system.get_total_xp()
+        
+        if stage == 1:
+            return 0.0
+        elif stage == 2:
+            progress = (total_xp - 100) / (400 - 100)
+            return 0.2 + min(progress, 1.0) * 0.6
+        else:
+            return 0.9
+    
+    async def run_single_round(self, user_input: str, round_num: int) -> dict:
+        """
+        运行单轮测试（用于小规模测试）
+        
+        Args:
+            user_input: 用户输入文本
+            round_num: 当前轮次
+            
+        Returns:
+            结果字典
+        """
+        try:
+            T_start = time.time()
+            
+            # 获取当前阶段
+            phase, phase_name = self.get_phase()
+            
+            # 解析模态
+            modality_result = self.modality_parser.parse(user_input)
+            tool_type = modality_result['tool_type']
+            is_eavesdropping = modality_result['is_eavesdropping']
+            
+            response = ""
+            emotion_bias = 0.5
+            
+            if is_eavesdropping:
+                # 旁听模式
+                self.memory_matrix.add_implicit_text(user_input)
+                
+                if self.cloud_memory and self.cloud_memory.config['memory']['Enable']:
+                    self.cloud_memory.save_implicit(user_input, category="隐性旁听")
+                
+                xp_result = self.xp_system.allocate_xp(tool_type, user_input)
+                
+            else:
+                # 根据阶段执行功能
+                if phase == 1:
+                    response = await self._phase1_emotion(user_input, tool_type)
+                elif phase == 2:
+                    response = await self._phase2_mixed(user_input, tool_type)
+                else:
+                    response = await self._phase3_comprehensive(user_input, tool_type)
+                
+                # 分配经验值
+                xp_result = self.xp_system.allocate_xp(tool_type, user_input)
+            
+            T_end = time.time()
+            
+            # 返回结果
+            return {
+                'response': response,
+                'xp': self.xp_system.get_total_xp(),
+                'phase': phase,
+                'emotion_bias': emotion_bias,
+                'latency_ms': (T_end - T_start) * 1000,
+                'success': True
+            }
+            
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            return {
+                'response': '',
+                'xp': self.xp_system.get_total_xp(),
+                'phase': 1,
+                'emotion_bias': 0.5,
+                'latency_ms': 0,
+                'success': False,
+                'error': str(e)
+            }
+    
+    async def _phase1_emotion(self, text, tool_type):
+        """阶段1：情感反应"""
+        from emotion_dialogue_system import EmotionDialogueSystem
+        emotion_sys = EmotionDialogueSystem()
+        return emotion_sys.response(text)
+    
+    async def _phase2_mixed(self, text, tool_type):
+        """阶段2：混合模式"""
+        # 使用 parrot_sys 处理
+        emotion_bias = self._calculate_emotion_bias()
+        result = await parrot_sys.handle_text(text, emotion_bias, mode="speaking")
+        return result if result else ""
+    
+    async def _phase3_comprehensive(self, text, tool_type):
+        """阶段3：全能表达"""
+        emotion_bias = self._calculate_emotion_bias()
+        result = await parrot_sys.handle_text(text, emotion_bias, mode="full")
+        return result if result else ""
+    
+    def _calculate_emotion_bias(self):
+        """计算情感倾向"""
+        return 0.5 + random.uniform(-0.2, 0.2)
 
+
+# 以下是原有全局变量和函数，保持不变
 # ===== 唱歌检测配置 =====
 SINGING_THRESHOLD = 0.10
 SINGING_DURATION = 0.3

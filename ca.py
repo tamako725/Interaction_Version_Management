@@ -287,6 +287,9 @@ async def handle_text(text, emotion_bias: float = 0.5, mode: str = "imitation"):
     print(f"🎚️ 情感倾向: {'情感主导' if emotion_bias > 0.6 else '平衡' if emotion_bias > 0.4 else '认知主导'} ({emotion_bias:.2f})")
 
     await speak_stream(final_text, emotion_bias)
+    
+    # 返回最终拟声文本供测试使用
+    return final_text
 
 
 # ========= 8. 主循环 =========

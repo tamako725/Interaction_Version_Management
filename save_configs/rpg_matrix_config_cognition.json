@@ -1,5 +1,6 @@
 {
   "system_class": "Yuanbao_Acoustic_Agent",
+  "speaking_xp": 250,
   "growth_branches": {
     "branch_pet_intimacy": {
       "branch_level": 1,

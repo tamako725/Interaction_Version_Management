@@ -71,10 +71,14 @@ if CLOUD_MEMORY_AVAILABLE:
     print(f"☁️ 云端记忆库状态: {'已启用' if cloud_memory.config['memory']['Enable'] else '未启用'}")
 
 # ===== 唱歌检测配置 =====
-SINGING_THRESHOLD = 0.10  # 唱歌音量阈值
-SINGING_DURATION = 0.3    # 持续唱歌时间
+SINGING_THRESHOLD = 0.005  # 基础音量阈值（降低，适应干巴巴唱歌）
+SINGING_DURATION = 0.5     # 持续检测时间（缩短，更快触发）
+SINGING_MIN_F0 = 80        # 唱歌最低频率(Hz)
+SINGING_MAX_F0 = 500       # 唱歌最高频率(Hz)
+F0_STABILITY_THRESHOLD = 0.2  # 音调稳定性阈值（放宽，从10%到20%）
 singing_buffer = []
 singing_detected = False
+f0_history = []  # 音调历史
 
 
 def get_start_option():
@@ -227,27 +231,106 @@ def get_speaking_probability():
 
 
 def is_singing(audio_data):
-    """检测是否在唱歌（唱歌通常有更高的音量和音调变化）"""
-    global singing_buffer, singing_detected
+    """检测是否在唱歌（基于音调分析，区分唱歌和说话）"""
+    global singing_buffer, singing_detected, f0_history
     
     volume = np.abs(audio_data).mean()
     
+    # 基础音量检测（放宽阈值）
     if volume > SINGING_THRESHOLD:
+        # 估计当前音调F0
+        f0 = estimate_f0(audio_data)
+        
+        if f0 > 0:
+            f0_history.append(f0)
+            # 只保留最近的分析窗口
+            if len(f0_history) > 30:
+                f0_history = f0_history[-30:]
+        
         singing_buffer.extend(audio_data)
-        # 检查是否持续唱歌足够时间
+        
+        # 检查是否持续检测足够时间
         if len(singing_buffer) > int(SINGING_DURATION * sing_sys.SAMPLE_RATE):
-            singing_detected = True
-            singing_buffer = []
-            return True
+            # 使用音调分析判断是否是唱歌
+            if is_likely_singing(f0_history):
+                singing_detected = True
+                singing_buffer = []
+                f0_history = []
+                return True
+            else:
+                # 不是唱歌，清空buffer继续检测
+                singing_buffer = []
+                f0_history = []
     else:
         singing_buffer = []
+        f0_history = []
     
     return False
 
 
+def estimate_f0(audio_data):
+    """使用自相关估计基频F0"""
+    if len(audio_data) < 100:
+        return 0
+    
+    # 转换为numpy数组
+    if not isinstance(audio_data, np.ndarray):
+        audio_data = np.array(audio_data)
+    
+    # 计算自相关
+    correl = np.correlate(audio_data, audio_data, mode='full')
+    correl = correl[len(correl)//2:]
+    
+    if len(correl) < 100:
+        return 0
+    
+    # 简单峰值检测
+    min_lag = int(16000 / SINGING_MAX_F0)  # 对应最高频率
+    max_lag = int(16000 / SINGING_MIN_F0)  # 对应最低频率
+    
+    if max_lag >= len(correl):
+        max_lag = len(correl) - 1
+    
+    segment = correl[min_lag:max_lag]
+    if len(segment) == 0:
+        return 0
+    
+    peak_idx = np.argmax(segment)
+    lag = peak_idx + min_lag
+    
+    if lag > 0:
+        f0 = 16000 / lag
+        # 检查频率是否在唱歌范围内
+        if SINGING_MIN_F0 <= f0 <= SINGING_MAX_F0:
+            return f0
+    return 0
+
+
+def is_likely_singing(f0_history):
+    """基于音调历史判断是否是唱歌（与sing.py保持一致）"""
+    if len(f0_history) < 5:
+        return True  # 数据不足，默认稳定（继续唱歌）
+    
+    valid_f0s = [f for f in f0_history if f > 0]
+    if len(valid_f0s) < 3:
+        return True
+    
+    variance = np.std(valid_f0s)
+    mean_pitch = np.mean(valid_f0s)
+    
+    # 归一化方差
+    if mean_pitch > 0:
+        relative_variance = variance / mean_pitch
+    else:
+        relative_variance = float('inf')
+    
+    # 唱歌音调相对稳定（相对方差小），说话音调变化大
+    return relative_variance < 0.1  # 10%阈值（与sing.py保持一致）
+
+
 def recognize_speech_with_singing_detection():
-    """统一的语音识别入口，同时检测唱歌"""
-    global singing_buffer
+    """统一的语音识别入口，同时检测唱歌（与sing.py逻辑保持一致）"""
+    global singing_buffer, f0_history
     
     r = sr.Recognizer()
     
@@ -255,19 +338,38 @@ def recognize_speech_with_singing_detection():
         print("\n🎤 请说话或唱歌...")
         audio = r.listen(source)
     
-    # 检测唱歌（所有阶段都检测，阶段3才触发）
+    # 基于音调分析检测唱歌
     audio_np = np.frombuffer(audio.get_raw_data(), dtype=np.int16).astype(np.float32) / 32768.0
     
-    # 唱歌检测使用更高的灵敏度
+    # 基础音量检测（使用更低的阈值）
     singing_volume = np.abs(audio_np).mean()
+    
     if singing_volume > SINGING_THRESHOLD:
+        # 估计音调F0
+        f0 = estimate_f0(audio_np)
+        if f0 > 0:
+            f0_history.append(f0)
+            # 只保留最近的分析窗口
+            if len(f0_history) > 20:
+                f0_history = f0_history[-20:]
+        
         singing_buffer.extend(audio_np)
+        
+        # 检查是否持续检测足够时间
         if len(singing_buffer) > int(SINGING_DURATION * sing_sys.SAMPLE_RATE):
-            singing_buffer = []
-            print("🎵 检测到唱歌！")
-            return None, True  # (文本, 是否唱歌)
+            # 使用音调稳定性判断是否是唱歌
+            if is_likely_singing(f0_history):
+                print("🎵 检测到唱歌（音调稳定）！")
+                singing_buffer = []
+                f0_history = []
+                return None, True
+            else:
+                # 音调变化大，识别为说话
+                singing_buffer = []
+                f0_history = []
     else:
         singing_buffer = []
+        f0_history = []
     
     # 语音识别
     try:
