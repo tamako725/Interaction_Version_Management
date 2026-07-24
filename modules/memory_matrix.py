@@ -41,9 +41,14 @@ AGENT_WORDS = {
 }
 
 ACTION_WORDS = {
+    # 基础单字动词
     "要", "吃", "看", "抱", "玩", "走", "去", "拿", "睡", "睡觉",
-    "哭", "笑", "跑", "跳", "说", "唱", "听", "喝", "找", "吃",
-    "吃", "喝", "穿", "开", "关", "拍", "亲", "牵", "追",
+    "哭", "笑", "跑", "跳", "说", "唱", "听", "喝", "找", "穿",
+    "开", "关", "拍", "亲", "牵", "追",
+    # 幼儿叠词形式（电报句常见）
+    "吃吃", "看看", "抱抱", "玩玩", "走走", "跑跑", "跳跳",
+    "说说", "唱唱", "听听", "喝喝", "拿拿", "拍拍", "亲亲",
+    "牵牵", "追追", "睡睡", "要要",
 }
 
 OBJECT_WORDS = {
@@ -98,6 +103,24 @@ _EMERGENCE_TEMPLATES = [
     "{action}呀",
 ]
 
+# 安全默认种子：当没有可用脚本时，用这些已知合理的动作事件兜底
+_SAFE_EMERGENCE_SEEDS = [
+    ["妈妈", "抱", "圆宝"],
+    ["爸爸", "吃", "饼干"],
+    ["圆宝", "玩", "玩具"],
+    ["妈妈", "讲", "故事"],
+    ["圆宝", "睡", "觉觉"],
+    ["狗狗", "跑", "公园"],
+]
+
+# 需要生命体作为主体的动作（无生命物体不能执行这些动作）
+_ANIMATE_ONLY_ACTIONS = {
+    "吃", "吃吃", "喝", "喝喝", "抱", "抱抱", "玩", "玩玩",
+    "说", "说说", "唱", "唱唱", "听", "听听", "亲", "亲亲",
+    "牵", "牵牵", "追", "追追", "跑", "跑跑", "跳", "跳跳",
+    "走", "走走", "拿", "拿拿",
+}
+
 
 # 简单停用词，避免把虚词写入显性记忆
 _STOPWORDS = {
@@ -128,6 +151,26 @@ def _is_meaningful_token(token: str) -> bool:
     return True
 
 
+def _split_merged_token(token: str) -> List[str]:
+    """
+    当 jieba 把动作和实体合并成一个词时（如"抱圆宝"），尝试拆分。
+    只在拆分后的两部分都对应已知 slot 时才拆分，避免误伤专有名词。
+    """
+    if len(token) <= 1:
+        return [token]
+    entities = AGENT_WORDS | OBJECT_WORDS | AFFECT_WORDS
+    for action in ACTION_WORDS:
+        if token.startswith(action):
+            remainder = token[len(action):]
+            if remainder in entities:
+                return [action, remainder]
+        if token.endswith(action):
+            prefix = token[:-len(action)]
+            if prefix in entities:
+                return [prefix, action]
+    return [token]
+
+
 def _tokenize(text: str) -> List[str]:
     """优先使用 jieba，否则回退到简单分词，并过滤噪声。"""
     try:
@@ -135,7 +178,13 @@ def _tokenize(text: str) -> List[str]:
         raw = list(jieba.cut(text))
     except Exception:
         raw = _simple_tokenize(text)
-    return [w.strip() for w in raw if _is_meaningful_token(w.strip())]
+
+    # 后处理：拆分 jieba 过合并的动作-实体词
+    refined: List[str] = []
+    for token in raw:
+        refined.extend(_split_merged_token(token.strip()))
+
+    return [w.strip() for w in refined if _is_meaningful_token(w.strip())]
 
 
 def get_word_slot(word: str) -> Optional[str]:
@@ -146,15 +195,66 @@ def get_word_slot(word: str) -> Optional[str]:
     return None
 
 
+def _is_plausible_emergence_script(script: Dict[str, Any]) -> bool:
+    """
+    判断一个事件脚本是否适合作为涌现素材。
+    必须包含动作；如果施事者是无生命物体，则不能带其他论元，
+    也不能执行需要生命体的动作。
+    """
+    if not script or not script.get("action"):
+        return False
+    agent = script.get("agent")
+    action = script.get("action")
+    if agent in OBJECT_WORDS:
+        if script.get("object") or script.get("affect"):
+            return False
+        if action in _ANIMATE_ONLY_ACTIONS:
+            return False
+    return True
+
+
+def _is_plausible_emergence(text: str, script: Dict[str, Any]) -> bool:
+    """
+    综合原始文本和提取的脚本，判断涌现输出是否在幼儿认知里合理。
+    """
+    if not _is_plausible_emergence_script(script):
+        return False
+
+    action = script.get("action")
+    if not action:
+        return False
+
+    tokens = _tokenize(text)
+    try:
+        action_idx = tokens.index(action)
+    except ValueError:
+        return False
+
+    # 如果动作前第一个实体是无生命物体，但它又不是我们认定的施事者，
+    # 说明主语可能被后置或存在多个小事件，应拒绝。
+    first_entity_before = None
+    for i in range(action_idx - 1, -1, -1):
+        if tokens[i] in AGENT_WORDS or tokens[i] in OBJECT_WORDS:
+            first_entity_before = tokens[i]
+            break
+
+    if (
+        first_entity_before
+        and first_entity_before in OBJECT_WORDS
+        and first_entity_before != script.get("agent")
+    ):
+        return False
+
+    return True
+
+
 def _extract_script(text: str) -> Optional[Dict[str, Any]]:
     """
     从一句话里提取一个最简事件脚本。
     只保留有认知意义的 slot（人物/动作/东西/情绪/地方/否定）。
+    有动作时，以动作位置为锚点判断施事者（动作前）和受事者（动作后）。
     """
     tokens = _tokenize(text)
-    agents = [t for t in tokens if t in AGENT_WORDS]
-    actions = [t for t in tokens if t in ACTION_WORDS]
-    objects = [t for t in tokens if t in OBJECT_WORDS]
     affects = [t for t in tokens if t in AFFECT_WORDS]
     places = [t for t in tokens if t in PLACE_WORDS]
 
@@ -164,14 +264,50 @@ def _extract_script(text: str) -> Optional[Dict[str, Any]]:
         or text.startswith("不")
     )
 
+    actions = [t for t in tokens if t in ACTION_WORDS]
+    objects = [t for t in tokens if t in OBJECT_WORDS]
+    agents = [t for t in tokens if t in AGENT_WORDS]
+
     # 如果没有动作、对象、否定或人物，说明这句话对婴儿没有可脚本化内容
     if not (actions or objects or agents or neg):
         return None
 
+    if actions:
+        # 以第一个动作锚定，按位置判断施事者和受事者
+        action = actions[0]
+        action_idx = tokens.index(action)
+
+        agent = None
+        for i in range(action_idx - 1, -1, -1):
+            if tokens[i] in AGENT_WORDS:
+                agent = tokens[i]
+                break
+        if agent is None:
+            for i in range(action_idx - 1, -1, -1):
+                if tokens[i] in OBJECT_WORDS:
+                    agent = tokens[i]
+                    break
+
+        obj = None
+        for i in range(action_idx + 1, len(tokens)):
+            if tokens[i] in OBJECT_WORDS:
+                obj = tokens[i]
+                break
+        if obj is None:
+            for i in range(action_idx + 1, len(tokens)):
+                if tokens[i] in AGENT_WORDS:
+                    obj = tokens[i]
+                    break
+    else:
+        # 无动作时回退到原逻辑
+        action = None
+        agent = agents[0] if agents else None
+        obj = objects[0] if objects else None
+
     return {
-        "agent": agents[0] if agents else None,
-        "action": actions[0] if actions else None,
-        "object": objects[0] if objects else None,
+        "agent": agent,
+        "action": action,
+        "object": obj,
         "affect": affects[0] if affects else None,
         "place": places[0] if places else None,
         "neg": neg,
@@ -369,33 +505,51 @@ class LocalMemoryProvider:
 
     def _select_emergence_seed_words(self) -> List[str]:
         """
-        为涌现选择 2-3 个种子词，必须包含动作 + 实体（人物/东西/情绪）。
+        为涌现选择一个连贯事件脚本中的种子词。
+        优先从单一完整脚本中选取，保证动作-论元一致性；
+        避免使用纯否定/纠错类脚本，防止错误自我强化。
         """
-        words: List[str] = []
-        present_slots: set = set()
+        # 按质量分数排序：有动作+实体且合理的脚本优先
+        scored_scripts = []
+        for script in self.scripts:
+            action = script.get("action")
+            has_entity = bool(
+                script.get("agent") or script.get("object") or script.get("affect")
+            )
+            is_pure_negation = script.get("neg", False) and not has_entity
+            score = 0
+            if action:
+                score += 3
+            if has_entity:
+                score += 2
+            if script.get("agent"):
+                score += 1
+            if script.get("object"):
+                score += 1
+            if is_pure_negation:
+                score -= 5
+            scored_scripts.append((score, script))
 
-        # 从最近脚本中提取
-        for script in reversed(self.scripts):
-            for key in ("action", "agent", "object", "affect"):
+        scored_scripts.sort(key=lambda x: x[0], reverse=True)
+
+        for score, script in scored_scripts:
+            if not _is_plausible_emergence_script(script):
+                continue
+            words = []
+            # 保持事件语义连贯：人物 -> 动作 -> 东西 -> 情绪
+            for key in ("agent", "action", "object", "affect"):
                 val = script.get(key)
                 if val and val not in words:
                     words.append(val)
-                    present_slots.add(key)
-            if len(words) >= 3:
-                break
+            if len(words) >= 2:
+                return words[:3]
 
-        # 兜底：确保至少有一个动作论元
-        if "action" not in present_slots:
-            action = random.choice(list(ACTION_WORDS))
-            words.insert(0, action)
-            present_slots.add("action")
+        # 兜底：使用已知合理的默认事件
+        return random.choice(_SAFE_EMERGENCE_SEEDS)
 
-        # 兜底：确保至少有一个实体
-        if not ({"agent", "object", "affect"} & present_slots):
-            entity = random.choice(list(AGENT_WORDS | OBJECT_WORDS))
-            words.append(entity)
-
-        return words[:3]
+    def _fallback_seed_words(self) -> List[str]:
+        """没有可用脚本时的安全种子词。"""
+        return random.choice(_SAFE_EMERGENCE_SEEDS)
 
     def recall_idle_prompt(self, level: int) -> Optional[str]:
         """为涌现调度器生成一个符合发展心理学的 prompt；level < 3 时不涌现。"""
@@ -410,14 +564,15 @@ class LocalMemoryProvider:
 你现在是一个两岁半、正处于"电报句向简单句过渡期"的人类婴儿"圆宝"。
 
 # 任务定义
-你当前隐性听到了用户提到的三个近期高频词汇。由于你的语言脑区突触刚刚连接，你在脑海中产生了一次"智力顿悟"。请利用这三个词汇，自发涌现出一句符合两岁半儿童认知规律的短句。
+你脑海中浮现了一个刚刚经历过的小场景。请根据下面给出的【人物/东西/动作】，自发涌现出一句两岁半儿童会亲口说出的短句。
 
 # 婴幼儿认知学硬性约束
 1. 必须且只能输出"电报句形态"：丢弃成人高级修饰语、因果连词和副词（严禁：因为、所以、但是、虽然、非常、觉得）。
-2. 动作论元驱动：必须加入一个幼儿高频单字动词（如：要、吃、拿、走、看、抱、玩、去）作为动作中心。
+2. 动作论元驱动：句子必须是一个"谁对谁/什么做什么"的合理小事件。例如：妈妈抱圆宝、圆宝吃饼干、爸爸讲故事。
 3. 语块与韵律泛化：允许使用幼儿叠词（吃吃、要要、跑跑）和句尾韵律助词（呀、哒、啦、嘛）。
 4. 长度限制：总字数严禁超过 8 个字。
-5. 纯净输出：只输出圆宝亲口说出的话，严禁标点、动作描述、前缀或心路历程。
+5. 语义合理：严禁把无生命事物（如太阳、月亮、摄像头）当成能吃东西、抱人、说话的主体。
+6. 纯净输出：只输出圆宝亲口说出的话，严禁标点、动作描述、前缀或心路历程。
 
 # 示例
 - 输入：[哥哥, 巧克力, 生日] 输出：哥哥生日吃吃巧克力呀
@@ -432,15 +587,17 @@ class LocalMemoryProvider:
 
     def emergence_fallback(self) -> Optional[str]:
         """LLM 输出不满足约束时的模板回退。"""
-        # 优先用最近脚本填充
+        # 优先用合理的最近脚本填充，避免跨脚本混用论元
         for script in reversed(self.scripts):
+            if not _is_plausible_emergence_script(script):
+                continue
             action = script.get("action")
             if not action:
                 continue
             slots = {
-                "agent": script.get("agent") or random.choice(list(AGENT_WORDS)),
+                "agent": script.get("agent") or "",
                 "action": action,
-                "object": script.get("object") or random.choice(list(OBJECT_WORDS)),
+                "object": script.get("object") or "",
                 "affect": script.get("affect") or "",
                 "place": script.get("place") or "",
             }
@@ -451,11 +608,29 @@ class LocalMemoryProvider:
                 if 2 <= len(text) <= 8:
                     return text
 
-        # 没有任何脚本时，用随机高频 slot 生成
+        # 没有任何合理脚本时，用安全默认事件
         slots = {
             "agent": random.choice(list(AGENT_WORDS)),
             "action": random.choice(list(ACTION_WORDS)),
             "object": random.choice(list(OBJECT_WORDS)),
+        }
+        # 避免无生命主体做生命体动作
+        max_attempts = 10
+        for _ in range(max_attempts):
+            tmpl = random.choice(_EMERGENCE_TEMPLATES)
+            text = _fill_template(tmpl, slots)
+            if 2 <= len(text) <= 8:
+                script = _extract_script(text)
+                if _is_plausible_emergence_script(script):
+                    return text
+            slots["action"] = random.choice(list(ACTION_WORDS))
+
+        # 最终兜底：使用安全默认种子
+        seeds = random.choice(_SAFE_EMERGENCE_SEEDS)
+        slots = {
+            "agent": seeds[0],
+            "action": seeds[1],
+            "object": seeds[2],
         }
         tmpl = random.choice(_EMERGENCE_TEMPLATES)
         return _fill_template(tmpl, slots)

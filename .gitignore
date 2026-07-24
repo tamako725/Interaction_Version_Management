@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# 运行时生成的日志与存档
+logs/
+save_configs/
+*.log
+
+# 临时音频文件
+temp_*.mp3
+temp_*.wav
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Claude Code 工作区
+.claude/

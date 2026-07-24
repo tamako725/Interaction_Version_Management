@@ -111,11 +111,19 @@ class TurnBasedEngine(ConversationEngine):
                 10 if fast_growth else 60,
             )
         )
+        self._emergence_min_interval = float(
+            self.config.get(
+                "memory.fast_emergence_min_interval" if fast_growth else "memory.emergence_min_interval",
+                30 if fast_growth else 120,
+            )
+        )
+        self._last_emergence_text: Optional[str] = None
+        self._last_emergence_time: float = 0.0
 
         if fast_growth:
             print("[TurnBasedEngine] 快速体验模式已开启（XP x50）")
         if enable_emergence:
-            print(f"[TurnBasedEngine] 自发性涌现调度器已启用（空闲 {self._emergence_idle_threshold:.0f}s）")
+            print(f"[TurnBasedEngine] 自发性涌现调度器已启用（空闲 {self._emergence_idle_threshold:.0f}s，最小间隔 {self._emergence_min_interval:.0f}s）")
 
         if not DASHSCOPE_AVAILABLE:
             print("[TurnBasedEngine] 警告：未安装 dashscope，LLM 将不可用")
@@ -440,18 +448,23 @@ class TurnBasedEngine(ConversationEngine):
     def _is_valid_emergence(self, text: str) -> bool:
         """
         校验涌现输出是否符合婴儿电报句约束。
+        除长度、动词、禁用词外，还要求文本能解析成合理的动作-论元脚本。
         """
         if not text:
             return False
         if len(text) > 8:
             return False
-        # 必须包含一个幼儿高频动作动词
-        from modules.memory_matrix import ACTION_WORDS
+        # 必须包含一个幼儿高频动作动词（含叠词形式）
+        from modules.memory_matrix import ACTION_WORDS, _extract_script, _is_plausible_emergence
         if not any(verb in text for verb in ACTION_WORDS):
             return False
         # 不应包含成人连接词/副词
         forbidden = {"因为", "所以", "但是", "虽然", "非常", "觉得", "如果", "然后"}
         if any(w in text for w in forbidden):
+            return False
+        # 必须能解析成合理的动作-论元脚本
+        script = _extract_script(text)
+        if not _is_plausible_emergence(text, script):
             return False
         return True
 
@@ -466,6 +479,11 @@ class TurnBasedEngine(ConversationEngine):
             if not self._started or self._responding_event.is_set():
                 continue
 
+            # 防止涌现过于频繁
+            now = time.time()
+            if now - self._last_emergence_time < self._emergence_min_interval:
+                continue
+
             try:
                 prompt = self.memory_matrix.recall_idle_prompt()
                 if not prompt:
@@ -476,13 +494,23 @@ class TurnBasedEngine(ConversationEngine):
                 reply = self._call_llm(prompt, system_prompt=dynamic_prompt)
                 if reply:
                     reply = self.clean_for_speech(reply)
-                    if self._is_valid_emergence(reply):
-                        self.send_text(reply)
-                    else:
+                    if not self._is_valid_emergence(reply):
                         fallback = self.memory_matrix.emergence_fallback()
-                        if fallback:
+                        if fallback and self._is_valid_emergence(fallback):
                             print(f"[TurnBasedEngine] LLM 涌现不合约束，回退到模板: {fallback}")
-                            self.send_text(fallback)
+                            reply = fallback
+                        else:
+                            print(f"[TurnBasedEngine] 涌现回退仍不合约束，跳过")
+                            continue
+
+                    # 防止连续重复同一句话
+                    if reply == self._last_emergence_text:
+                        print(f"[TurnBasedEngine] 涌现输出与上次重复，跳过")
+                        continue
+
+                    self.send_text(reply)
+                    self._last_emergence_text = reply
+                    self._last_emergence_time = time.time()
             except Exception as e:
                 print(f"[TurnBasedEngine] 涌现调度异常: {e}")
 
