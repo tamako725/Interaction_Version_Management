@@ -119,6 +119,11 @@ class TurnBasedEngine(ConversationEngine):
         )
         self._last_emergence_text: Optional[str] = None
         self._last_emergence_time: float = 0.0
+        # 文本模式下打字容易被打断，给涌现更长的空闲阈值
+        self._text_mode_emergence_multiplier = float(
+            self.config.get("memory.text_mode_emergence_multiplier", 3.0)
+        )
+        self._text_mode = False
 
         if fast_growth:
             print("[TurnBasedEngine] 快速体验模式已开启（XP x50）")
@@ -181,6 +186,10 @@ class TurnBasedEngine(ConversationEngine):
 
         # 移除波浪号、全角波浪号、连续装饰线
         text = re.sub(r'[~～]+', '', text)
+
+        # 移除中文省略号和英文省略号（避免字…字…字的碎片化朗读）
+        text = re.sub(r'…+', '', text)
+        text = re.sub(r'\.{2,}', '', text)
 
         # 移除括号及其内容（包括中文括号、英文括号、花括号、尖括号）
         text = re.sub(r'[（(].*?[）)]', '', text)
@@ -295,9 +304,9 @@ class TurnBasedEngine(ConversationEngine):
         unlocked = self.ability_tree.get_unlocked_nodes()
 
         stage_behavior = {
-            1: "你处于非语义拟声期，主要用哼鸣、语气词和情绪反应回应，不太会说话。",
-            2: "你处于语言学语期，开始模仿单词和短句，能记录学到的词汇。",
-            3: "你处于全能表达期，能组织简单句子，主动提问和表达。",
+            1: "你处于非语义拟声期，主要用哼鸣、语气词和情绪反应回应，可以说一两个字或叠词。",
+            2: "你处于语言学语期，开始模仿单词和短句，回应用 2-5 个字的电报句，例如：妈妈抱、吃饼干。",
+            3: "你处于全能表达期，能组织简单句子，回应用 4-10 个字的小短句，例如：妈妈抱圆宝、圆宝玩玩具。",
         }.get(stage, "你正在学习说话。")
 
         unlocked_text = ", ".join(unlocked) if unlocked else "暂无"
@@ -306,7 +315,7 @@ class TurnBasedEngine(ConversationEngine):
         if memories:
             memory_lines = "\n".join(f"- {m}" for m in memories[:3])
             memory_section = f"""
-你记得这些事情（请自然地、像婴儿一样用一两个字呼应它们，不要重复用户原句，不要列举）：
+你记得这些事情（请自然地回应，可以提到它们，但不要逐字重复用户原句，不要一条条列举）：
 {memory_lines}
 """
 
@@ -319,9 +328,11 @@ class TurnBasedEngine(ConversationEngine):
 - 已解锁能力：{unlocked_text}{memory_section}
 
 注意：
-1. 阶段较低时，回应要更简单、更像婴儿。
+1. 阶段较低时，回应要更简单、更像婴儿；阶段较高时，可以说更完整的短句。
 2. 情感主导时，更撒娇、更软萌；认知主导时，更愿意模仿和学习。
-3. 只输出要说的口语内容，不要输出动作、表情或场景描述。
+3. 不要只在用户的话里挑词重复，要给出自己的回应。
+4. 不要用“…”把每个字隔开，正常说短句即可。
+5. 只输出要说的口语内容，不要输出动作、表情或场景描述。
 """
         return prompt
 
@@ -474,7 +485,14 @@ class TurnBasedEngine(ConversationEngine):
         在空闲超过阈值后，从记忆矩阵生成一句主动发言。
         """
         while not self._emergence_stop_event.is_set():
-            if self._emergence_stop_event.wait(self._emergence_idle_threshold):
+            # 文本模式下用户打字容易暂停，给更长的空闲阈值
+            idle_threshold = (
+                self._emergence_idle_threshold * self._text_mode_emergence_multiplier
+                if self._text_mode
+                else self._emergence_idle_threshold
+            )
+
+            if self._emergence_stop_event.wait(idle_threshold):
                 break
             if not self._started or self._responding_event.is_set():
                 continue
@@ -543,8 +561,12 @@ class TurnBasedEngine(ConversationEngine):
             exit_cmd: 退出命令
         """
         mode_text = "语音" if use_voice else "文本"
+        self._text_mode = not use_voice
         print("\n" + "=" * 50)
         print(f"圆宝已准备好，{mode_text}输入开始对话")
+        if self._enable_emergence and self._text_mode:
+            effective_idle = self._emergence_idle_threshold * self._text_mode_emergence_multiplier
+            print(f"文本模式下涌现空闲阈值已延长至 {effective_idle:.0f}s")
         print(f"输入 '{exit_cmd}' 结束")
         print("=" * 50 + "\n")
 

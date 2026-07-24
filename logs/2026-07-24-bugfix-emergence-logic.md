@@ -74,12 +74,26 @@
 - 输入中出现 `"用户"` 时不会被抽取为 agent；
 - 涌现 prompt 和模板回退中均不含 `"用户"`。
 
+### 9. 优化 Phase 3 人工验收中发现的问题（后续补充）
+
+人工验收日志显示，常规回复仍存在过度碎片化（如 `叠…高…高…`、`汪…汪…狗…`）和回声式回复。
+
+已做优化：
+- **重写 `_build_system_prompt`**：按阶段给出明确长度指导，
+  - Stage 1：一两个字或叠词；
+  - Stage 2：2-5 字电报句；
+  - Stage 3：4-10 字小短句。
+- **调整记忆节提示**：从“用一两个字呼应”改为“自然地回应，可以提到它们，但不要逐字重复用户原句，不要一条条列举”。
+- **增加反碎片化约束**：明确要求不要用“…”把每个字隔开，要给出自己的回应。
+- **`clean_for_speech` 移除省略号**：清理 `…` 和 `...`，防止 LLM 生成字…字…字形式的输出。
+- **文本模式涌现空闲阈值延长**：新增 `_text_mode` 与 `_text_mode_emergence_multiplier`（默认 3 倍），文本输入时涌现空闲阈值延长，减少用户打字被打断的情况。
+
 ## 修改的文件
 
 | 文件 | 修改内容 |
 |------|---------|
-| `engine_v2/modules/memory_matrix.py` | 增加 `_SAFE_EMERGENCE_SEEDS`、`_ANIMATE_ONLY_ACTIONS`、`_split_merged_token`、`_is_plausible_emergence_script`、`_is_plausible_emergence`；重写 `_select_emergence_seed_words`、`recall_idle_prompt`、`emergence_fallback`、`_extract_script`、`_tokenize`；扩展 `ACTION_WORDS` 叠词；**从 `AGENT_WORDS` 移除 `"用户"`**。 |
-| `engine_v2/engines/turn_based_engine.py` | `__init__` 增加 `_emergence_min_interval`、`_last_emergence_text`、`_last_emergence_time`；增强 `_is_valid_emergence`；重写 `_emergence_loop` 增加最小间隔、反重复、fallback 校验。 |
+| `engine_v2/modules/memory_matrix.py` | 增加 `_SAFE_EMERGENCE_SEEDS`、`_ANIMATE_ONLY_ACTIONS`、`_split_merged_token`、`_is_plausible_emergence_script`、`_is_plausible_emergence`；重写 `_select_emergence_seed_words`、`recall_idle_prompt`、`emergence_fallback`、`_extract_script`、`_tokenize`；扩展 `ACTION_WORDS` 叠词；从 `AGENT_WORDS` 移除 `"用户"`。 |
+| `engine_v2/engines/turn_based_engine.py` | `__init__` 增加 `_emergence_min_interval`、`_last_emergence_text`、`_last_emergence_time`、`_text_mode`、`_text_mode_emergence_multiplier`；增强 `_is_valid_emergence`；重写 `_emergence_loop` 增加最小间隔、反重复、fallback 校验、文本模式阈值延长；重写 `_build_system_prompt` 优化阶段化回复长度与记忆使用；`clean_for_speech` 移除省略号；`run_interaction` 设置文本模式标志。 |
 | `engine_v2/utils/memory_matrix.py` | 从父仓库拷贝进 engine_v2，使 engine_v2 可作为独立仓库运行。 |
 | `engine_v2/tests/acceptance/phase03_smoke_test.py` | 新增 `test_user_placeholder_not_spoken` 回归测试。 |
 
