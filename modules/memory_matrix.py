@@ -101,6 +101,9 @@ _EMERGENCE_TEMPLATES = [
     "{agent}不{action}呀",
     "不要{object}呀",
     "{action}呀",
+    # 主动提问能力解锁后使用
+    "{agent}{action}？",
+    "圆宝{action}{object}？",
 ]
 
 # 安全默认种子：当没有可用脚本时，用这些已知合理的动作事件兜底
@@ -551,7 +554,7 @@ class LocalMemoryProvider:
         """没有可用脚本时的安全种子词。"""
         return random.choice(_SAFE_EMERGENCE_SEEDS)
 
-    def recall_idle_prompt(self, level: int) -> Optional[str]:
+    def recall_idle_prompt(self, level: int, extra_instructions: Optional[List[str]] = None) -> Optional[str]:
         """为涌现调度器生成一个符合发展心理学的 prompt；level < 3 时不涌现。"""
         if level < 3:
             return None
@@ -559,6 +562,14 @@ class LocalMemoryProvider:
         seed_words = self._select_emergence_seed_words()
         if len(seed_words) < 2:
             return None
+
+        extra_section = ""
+        if extra_instructions:
+            extra_lines = "\n".join(f"{i + 1}. {item}" for i, item in enumerate(extra_instructions))
+            extra_section = f"""
+# 已解锁能力追加约束
+{extra_lines}
+"""
 
         prompt = f"""# 角色与认知状态机设定
 你现在是一个两岁半、正处于"电报句向简单句过渡期"的人类婴儿"圆宝"。
@@ -572,7 +583,7 @@ class LocalMemoryProvider:
 3. 语块与韵律泛化：允许使用幼儿叠词（吃吃、要要、跑跑）和句尾韵律助词（呀、哒、啦、嘛）。
 4. 长度限制：总字数严禁超过 8 个字。
 5. 语义合理：严禁把无生命事物（如太阳、月亮、摄像头）当成能吃东西、抱人、说话的主体。
-6. 纯净输出：只输出圆宝亲口说出的话，严禁标点、动作描述、前缀或心路历程。
+6. 纯净输出：只输出圆宝亲口说出的话，严禁标点、动作描述、前缀或心路历程。{extra_section}
 
 # 示例
 - 输入：[哥哥, 巧克力, 生日] 输出：哥哥生日吃吃巧克力呀
@@ -662,7 +673,7 @@ class VolcanoMemoryProvider:
     def recall(self, query: str, level: int, top_k: int) -> List[str]:
         return []
 
-    def recall_idle_prompt(self, level: int) -> Optional[str]:
+    def recall_idle_prompt(self, level: int, **kwargs) -> Optional[str]:
         return None
 
     def emergence_fallback(self) -> Optional[str]:
@@ -684,9 +695,12 @@ class MemoryMatrix:
         xp_system: Any,
         save_path: Optional[str] = None,
         scripts_path: Optional[str] = None,
+        ability_tree: Any = None,
     ):
         self.config = config
         self.xp_system = xp_system
+        self.ability_tree = ability_tree
+        self._ability_behavior = None
         self.save_path = save_path or config.get("memory.save_path", "save_configs/memory_matrix.json")
         self.scripts_path = scripts_path or config.get("memory.scripts_path")
         provider_name = config.get("memory.provider", "local")
@@ -728,9 +742,28 @@ class MemoryMatrix:
         with self._lock:
             return self.provider.recall(query, self._memory_level(), self._top_k())
 
+    @property
+    def ability_behavior(self):
+        """延迟初始化并缓存能力行为引擎，供涌现使用。"""
+        if self._ability_behavior is None and self.ability_tree:
+            try:
+                from modules.ability_behavior import AbilityBehaviorEngine
+                self._ability_behavior = AbilityBehaviorEngine(self.ability_tree)
+            except Exception as e:
+                print(f"[MemoryMatrix] 初始化能力行为引擎失败: {e}")
+        return self._ability_behavior
+
+    def _ability_emergence_instructions(self) -> List[str]:
+        """根据已解锁能力生成 idle 涌现的追加约束。"""
+        behavior = self.ability_behavior
+        if not behavior:
+            return []
+        return behavior.get_emergence_instructions()
+
     def recall_idle_prompt(self) -> Optional[str]:
         with self._lock:
-            return self.provider.recall_idle_prompt(self._memory_level())
+            extra = self._ability_emergence_instructions()
+            return self.provider.recall_idle_prompt(self._memory_level(), extra_instructions=extra)
 
     def emergence_fallback(self) -> Optional[str]:
         with self._lock:
