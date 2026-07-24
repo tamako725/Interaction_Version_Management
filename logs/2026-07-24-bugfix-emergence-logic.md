@@ -66,18 +66,36 @@
 | `engine_v2/engines/turn_based_engine.py` | `__init__` 增加 `_emergence_min_interval`、`_last_emergence_text`、`_last_emergence_time`；增强 `_is_valid_emergence`；重写 `_emergence_loop` 增加最小间隔、反重复、fallback 校验。 |
 | `engine_v2/utils/memory_matrix.py` | 从父仓库拷贝进 engine_v2，使 engine_v2 可作为独立仓库运行。 |
 
+### 8. 移除系统占位符"用户"（后续补充）
+
+实测发现圆宝会把 `"用户"` 这个系统占位符直接念出来（如 `玩玩具要用户呀`）。
+`"用户"` 是内部用来指代人的占位词，不应该被幼儿当作具体人物学习或输出。
+已从 `AGENT_WORDS` 中移除，并新增回归测试 `test_user_placeholder_not_spoken` 确保：
+- 输入中出现 `"用户"` 时不会被抽取为 agent；
+- 涌现 prompt 和模板回退中均不含 `"用户"`。
+
+## 修改的文件
+
+| 文件 | 修改内容 |
+|------|---------|
+| `engine_v2/modules/memory_matrix.py` | 增加 `_SAFE_EMERGENCE_SEEDS`、`_ANIMATE_ONLY_ACTIONS`、`_split_merged_token`、`_is_plausible_emergence_script`、`_is_plausible_emergence`；重写 `_select_emergence_seed_words`、`recall_idle_prompt`、`emergence_fallback`、`_extract_script`、`_tokenize`；扩展 `ACTION_WORDS` 叠词；**从 `AGENT_WORDS` 移除 `"用户"`**。 |
+| `engine_v2/engines/turn_based_engine.py` | `__init__` 增加 `_emergence_min_interval`、`_last_emergence_text`、`_last_emergence_time`；增强 `_is_valid_emergence`；重写 `_emergence_loop` 增加最小间隔、反重复、fallback 校验。 |
+| `engine_v2/utils/memory_matrix.py` | 从父仓库拷贝进 engine_v2，使 engine_v2 可作为独立仓库运行。 |
+| `engine_v2/tests/acceptance/phase03_smoke_test.py` | 新增 `test_user_placeholder_not_spoken` 回归测试。 |
+
 ## 结果/验证
 
-- `python tests/acceptance/phase03_smoke_test.py`：通过。
+- `python tests/acceptance/phase03_smoke_test.py`：通过（含新增回归测试）。
 - `python tests/acceptance/phase00_smoke_test.py`、`phase01_smoke_test.py`、`phase02_smoke_test.py`：全部通过。
 - 对日志中的坏 case 校验：
   - `太阳吃吃用户呀`：拒绝 ✅
   - `太阳开开用户呀`：拒绝 ✅
   - `用户笑太阳呀`：通过（合理：用户笑太阳）✅
   - `太阳哭哭用户抱抱`：仍可能通过（视为两个电报子事件的拼接，已知边缘 case）。
+- `"用户"` 不再出现在涌现 prompt 与模板回退中 ✅
 
 ## 待办/遗留
 
 - [ ] 考虑把 `太阳哭哭用户抱抱` 这类多事件拼接也纳入拒绝策略，但需避免误伤 prompt 示例 `妈妈不哭哭圆宝抱抱`。
 - [ ] 后续可让 LLM 对未知词汇做动态 slot 标注，减少硬编码 slot 词表的维护成本。
-- [ ] 整理 `.gitignore` 并移除已误提交的 `__pycache__`。
+- [x] 整理 `.gitignore` 并移除已误提交的 `__pycache__`。

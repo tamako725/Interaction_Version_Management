@@ -169,6 +169,40 @@ def test_emergence_validation_in_engine():
     engine.stop()
 
 
+def test_user_placeholder_not_spoken():
+    """系统占位符'用户'不应被圆宝当作人物输出。"""
+    print("[Test] 系统占位符'用户'不出现在涌现输出...")
+    config = load_config()
+    tmp_dir = _temp_save_dir()
+    xp = XPSystem(config, save_path=os.path.join(tmp_dir, "xp.json"))
+    matrix = MemoryMatrix(config, xp, save_path=os.path.join(tmp_dir, "mm.json"))
+
+    xp.state["branches"]["memory"]["level"] = 3
+    # 模拟用户输入里带了"用户"二字
+    matrix.remember({
+        "role": "user",
+        "content": "用户来玩玩具",
+        "modality": "tool_joint_attention",
+    })
+
+    # 1. 脚本抽取不应把"用户"识别为 agent
+    from modules.memory_matrix import _extract_script
+    script = _extract_script("用户来玩玩具")
+    assert script.get("agent") != "用户", f"错误地把'用户'识别为 agent: {script}"
+
+    # 2. 涌现 prompt 中不应包含"用户"
+    prompt = matrix.recall_idle_prompt()
+    assert prompt is not None
+    assert "用户" not in prompt, f"涌现 prompt 包含系统占位符: {prompt}"
+
+    # 3. 模板回退中不应包含"用户"
+    for _ in range(20):
+        fallback = matrix.emergence_fallback()
+        assert "用户" not in fallback, f"模板回退包含系统占位符: {fallback}"
+
+    print("  [OK] '用户'未出现在涌现素材与输出中")
+
+
 def test_argument_parsing_emergence():
     print("[Test] --emergence 参数解析...")
     import main as main_module
@@ -215,6 +249,7 @@ def main():
         test_memory_not_in_xp_state,
         test_emergence_fallback_and_prompt,
         test_emergence_validation_in_engine,
+        test_user_placeholder_not_spoken,
         test_argument_parsing_emergence,
         test_engine_accepts_emergence,
     ]
