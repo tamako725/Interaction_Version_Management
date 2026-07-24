@@ -1,0 +1,569 @@
+# -*- coding: utf-8 -*-
+"""
+双轨记忆矩阵（MemoryMatrix）
+
+为 engine_v2 提供的统一记忆门面。
+
+- 工作记忆：由 TurnBasedEngine 的 self.history 维护（最近 N 轮对话）。
+- 长时记忆：由本模块根据 memory.provider 选择后端持久化。
+  - local：复用 utils/memory_matrix.DualMemoryMatrix（JSON 文件）
+  - volcano：预留接口，当前仅优雅降级为空实现。
+
+记忆分支等级（memory branch level）会 gate 长时记忆的写入、召回深度和 idle 涌现能力。
+
+本模块还引入了面向婴儿语言习得心理的语义槽（slot）与事件脚本（mini scripts），
+让记忆关联和涌现更符合电报句、动作论元、语块韵律等发展规律。
+"""
+
+import os
+import sys
+import threading
+import time
+import json
+import random
+from typing import Any, Dict, List, Optional, Tuple
+
+# 把仓库根目录加入路径，以便复用 utils/memory_matrix
+_repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+if _repo_root not in sys.path:
+    sys.path.insert(0, _repo_root)
+
+from utils.memory_matrix import DualMemoryMatrix, COMMON_BIGRAMS, _simple_tokenize
+
+
+# -----------------------------------------------------------------------------
+# 语义槽词典：用于给词汇打认知角色标签
+# -----------------------------------------------------------------------------
+AGENT_WORDS = {
+    "爸爸", "妈妈", "哥哥", "姐姐", "弟弟", "妹妹", "爷爷", "奶奶",
+    "圆宝", "宝宝", "宝贝", "用户", "狗狗", "猫猫", "小狗", "小猫",
+    "小鸟", "老师",
+}
+
+ACTION_WORDS = {
+    "要", "吃", "看", "抱", "玩", "走", "去", "拿", "睡", "睡觉",
+    "哭", "笑", "跑", "跳", "说", "唱", "听", "喝", "找", "吃",
+    "吃", "喝", "穿", "开", "关", "拍", "亲", "牵", "追",
+}
+
+OBJECT_WORDS = {
+    "糖糖", "饼干", "牛奶", "水水", "巧克力", "蛋糕", "故事", "玩具",
+    "积木", "图书", "手机", "电视", "太阳", "月亮", "星星", "天空",
+    "白云", "雨", "公园", "家里", "学校", "床", "门", "窗户", "车车",
+    "汽车", "火车", "飞机", "船", "自行车", "球", "娃娃", "小熊",
+    "摄像头", "阳光", "环境", "仿真", "算力",
+}
+
+AFFECT_WORDS = {
+    "开心", "高兴", "害怕", "哭哭", "喜欢", "难受", "生气", "怕怕",
+    "快乐", "爱", "讨厌", "疼",
+}
+
+PLACE_WORDS = {
+    "家里", "公园", "学校", "床上", "门外", "商店", "医院", "花园",
+    "车上", "地上", "床上",
+}
+
+NEGATION_WORDS = {
+    "没有", "不", "不要", "不能", "没", "别",
+}
+
+_SLOT_MAP = {
+    "AGENT": AGENT_WORDS,
+    "ACTION": ACTION_WORDS,
+    "OBJECT": OBJECT_WORDS,
+    "AFFECT": AFFECT_WORDS,
+    "PLACE": PLACE_WORDS,
+    "NEG": NEGATION_WORDS,
+}
+
+_SLOT_NAME = {
+    "AGENT": "人物",
+    "ACTION": "动作",
+    "OBJECT": "东西",
+    "AFFECT": "情绪",
+    "PLACE": "地方",
+}
+
+
+# -----------------------------------------------------------------------------
+# 涌现回退模板：当 LLM 输出不满足约束时，用模板直接拼接
+# -----------------------------------------------------------------------------
+_EMERGENCE_TEMPLATES = [
+    "{agent}{action}呀",
+    "{action}{object}嘛",
+    "圆宝{action}{object}啦",
+    "{agent}不{action}呀",
+    "不要{object}呀",
+    "{action}呀",
+]
+
+
+# 简单停用词，避免把虚词写入显性记忆
+_STOPWORDS = {
+    "的", "了", "是", "在", "我", "你", "他", "她", "它", "我们", "你们",
+    "他们", "着", "过", "吗", "呢", "吧", "啊", "哦", "嗯", "呀", "啦",
+    "嘛", "哈", "这", "那", "个", "一", "不", "也", "就", "都", "还",
+    "会", "能", "要", "去", "来", "看", "说", "好", "叫", "给", "让",
+    "没有", "所以", "因为", "然后", "但是", "虽然", "如果", "只是",
+}
+
+
+def _is_punct_or_symbol(ch: str) -> bool:
+    """判断字符是否为标点或符号（非中文、非字母数字）。"""
+    if '一' <= ch <= '鿿':
+        return False
+    if ch.isalnum():
+        return False
+    return True
+
+
+def _is_meaningful_token(token: str) -> bool:
+    """过滤掉纯标点、纯符号、停用词和空串。"""
+    token = token.strip()
+    if not token or token in _STOPWORDS:
+        return False
+    if all(_is_punct_or_symbol(ch) for ch in token):
+        return False
+    return True
+
+
+def _tokenize(text: str) -> List[str]:
+    """优先使用 jieba，否则回退到简单分词，并过滤噪声。"""
+    try:
+        import jieba
+        raw = list(jieba.cut(text))
+    except Exception:
+        raw = _simple_tokenize(text)
+    return [w.strip() for w in raw if _is_meaningful_token(w.strip())]
+
+
+def get_word_slot(word: str) -> Optional[str]:
+    """返回一个词所属的语义槽，未知则返回 None。"""
+    for slot, words in _SLOT_MAP.items():
+        if word in words:
+            return slot
+    return None
+
+
+def _extract_script(text: str) -> Optional[Dict[str, Any]]:
+    """
+    从一句话里提取一个最简事件脚本。
+    只保留有认知意义的 slot（人物/动作/东西/情绪/地方/否定）。
+    """
+    tokens = _tokenize(text)
+    agents = [t for t in tokens if t in AGENT_WORDS]
+    actions = [t for t in tokens if t in ACTION_WORDS]
+    objects = [t for t in tokens if t in OBJECT_WORDS]
+    affects = [t for t in tokens if t in AFFECT_WORDS]
+    places = [t for t in tokens if t in PLACE_WORDS]
+
+    neg = (
+        any(t in NEGATION_WORDS for t in tokens)
+        or "没有" in text
+        or text.startswith("不")
+    )
+
+    # 如果没有动作、对象、否定或人物，说明这句话对婴儿没有可脚本化内容
+    if not (actions or objects or agents or neg):
+        return None
+
+    return {
+        "agent": agents[0] if agents else None,
+        "action": actions[0] if actions else None,
+        "object": objects[0] if objects else None,
+        "affect": affects[0] if affects else None,
+        "place": places[0] if places else None,
+        "neg": neg,
+        "timestamp": time.time(),
+    }
+
+
+def _format_script(script: Dict[str, Any]) -> Optional[str]:
+    """把事件脚本格式化成一条婴儿可理解的记忆陈述。"""
+    if not script:
+        return None
+    agent = script.get("agent")
+    action = script.get("action")
+    obj = script.get("object")
+    affect = script.get("affect")
+    place = script.get("place")
+    neg = script.get("neg", False)
+
+    parts = []
+    if agent:
+        parts.append(agent)
+    if place:
+        parts.append(f"在{place}")
+    if affect:
+        parts.append(affect)
+
+    if neg:
+        if action:
+            parts.append(f"不{action}")
+        if obj:
+            parts.append(f"没有{obj}")
+    else:
+        if action:
+            parts.append(action)
+        if obj:
+            parts.append(obj)
+
+    if not parts:
+        return None
+    return f"圆宝知道：{''.join(parts)}。"
+
+
+def _fill_template(template: str, slots: Dict[str, Optional[str]]) -> str:
+    """用 slots 填充模板，缺失 slot 则替换为空字符串。"""
+    text = template
+    for key, val in slots.items():
+        text = text.replace(f"{{{key}}}", val or "")
+    return text
+
+
+# -----------------------------------------------------------------------------
+# Local provider：基于 DualMemoryMatrix + 事件脚本
+# -----------------------------------------------------------------------------
+class LocalMemoryProvider:
+    """基于 DualMemoryMatrix 的本地长时记忆后端。"""
+
+    MAX_SCRIPTS = 100
+
+    def __init__(self, config: Any, save_path: str, scripts_path: Optional[str] = None):
+        self.config = config
+        self.save_path = save_path
+        self.scripts_path = scripts_path or self._default_scripts_path(save_path)
+        self.dual = DualMemoryMatrix(save_path=save_path)
+        self.scripts: List[Dict[str, Any]] = []
+        self._load_scripts()
+
+    def _default_scripts_path(self, save_path: str) -> str:
+        base, _ = os.path.splitext(save_path)
+        return f"{base}_scripts.json"
+
+    def _load_scripts(self) -> None:
+        if os.path.exists(self.scripts_path):
+            try:
+                with open(self.scripts_path, "r", encoding="utf-8") as f:
+                    self.scripts = json.load(f)
+            except Exception as e:
+                print(f"[MemoryMatrix] 加载脚本失败: {e}")
+                self.scripts = []
+
+    def _save_scripts(self) -> None:
+        os.makedirs(os.path.dirname(self.scripts_path) or ".", exist_ok=True)
+        with open(self.scripts_path, "w", encoding="utf-8") as f:
+            json.dump(self.scripts, f, ensure_ascii=False, indent=2)
+
+    def load(self) -> None:
+        self.dual._load_memory()
+        self._load_scripts()
+
+    def save(self) -> None:
+        self.dual._save_memory()
+        self._save_scripts()
+
+    def _add_explicit_words(self, text: str) -> None:
+        """从显性教学内容中提取并记录词汇。"""
+        words = _tokenize(text)
+        for word in words:
+            if not _is_meaningful_token(word):
+                continue
+            if word in COMMON_BIGRAMS or len(word) >= 2:
+                self.dual.add_explicit_word(word, weight=1)
+
+    def remember(self, turn: Dict[str, Any], level: int) -> None:
+        """
+        记录一轮对话。
+        level < 2 时只维护工作记忆（engine 侧），不写入长时记忆。
+        """
+        if level < 2:
+            return
+
+        role = turn.get("role")
+        content = turn.get("content", "")
+        modality = turn.get("modality")
+
+        if not content:
+            return
+
+        # 显性教学流：提取关键词进入显性记忆库
+        if role == "user" and modality == "tool_explicit_teaching":
+            self._add_explicit_words(content)
+
+        # 所有非空文本都进入隐性共现语料库
+        self.dual.add_implicit_text(content)
+
+        # 用户说的话尝试抽取事件脚本
+        if role == "user":
+            script = _extract_script(content)
+            if script:
+                self.scripts.append(script)
+                if len(self.scripts) > self.MAX_SCRIPTS:
+                    self.scripts = self.scripts[-self.MAX_SCRIPTS:]
+
+    def _script_match_score(self, query_script: Optional[Dict[str, Any]], script: Dict[str, Any]) -> int:
+        """根据共享 slot 计算脚本匹配度。"""
+        if not query_script:
+            return 0
+        score = 0
+        for key in ("agent", "action", "object", "affect", "place"):
+            qv = query_script.get(key)
+            sv = script.get(key)
+            if qv and sv and qv == sv:
+                score += 2 if key in ("action", "object") else 1
+        return score
+
+    def recall(self, query: str, level: int, top_k: int) -> List[str]:
+        """根据查询召回相关记忆片段。"""
+        if level < 2:
+            return []
+
+        results: List[str] = []
+        seen: set = set()
+
+        query_script = _extract_script(query)
+
+        # 1. 优先召回语义匹配的脚本
+        scored_scripts = [
+            (script, self._script_match_score(query_script, script))
+            for script in self.scripts
+        ]
+        scored_scripts.sort(key=lambda x: x[1], reverse=True)
+
+        for script, score in scored_scripts:
+            if score <= 0:
+                continue
+            s = _format_script(script)
+            if s and s not in seen:
+                seen.add(s)
+                results.append(s)
+                if len(results) >= top_k:
+                    return results
+
+        # 2. 显性高频记忆（带 slot 标签）
+        for word, count in self.dual.get_explicit_words(top_k=top_k * 2):
+            if not _is_meaningful_token(word):
+                continue
+            slot = get_word_slot(word)
+            label = _SLOT_NAME.get(slot, "词")
+            key = ("explicit", word)
+            if key in seen:
+                continue
+            seen.add(key)
+            results.append(f"你教过圆宝{label}：{word}。")
+            if len(results) >= top_k:
+                return results
+
+        # 3. 最近脚本兜底
+        for script in reversed(self.scripts[-top_k:]):
+            s = _format_script(script)
+            if s and s not in seen:
+                seen.add(s)
+                results.append(s)
+                if len(results) >= top_k:
+                    return results
+
+        return results[:top_k]
+
+    def _select_emergence_seed_words(self) -> List[str]:
+        """
+        为涌现选择 2-3 个种子词，必须包含动作 + 实体（人物/东西/情绪）。
+        """
+        words: List[str] = []
+        present_slots: set = set()
+
+        # 从最近脚本中提取
+        for script in reversed(self.scripts):
+            for key in ("action", "agent", "object", "affect"):
+                val = script.get(key)
+                if val and val not in words:
+                    words.append(val)
+                    present_slots.add(key)
+            if len(words) >= 3:
+                break
+
+        # 兜底：确保至少有一个动作论元
+        if "action" not in present_slots:
+            action = random.choice(list(ACTION_WORDS))
+            words.insert(0, action)
+            present_slots.add("action")
+
+        # 兜底：确保至少有一个实体
+        if not ({"agent", "object", "affect"} & present_slots):
+            entity = random.choice(list(AGENT_WORDS | OBJECT_WORDS))
+            words.append(entity)
+
+        return words[:3]
+
+    def recall_idle_prompt(self, level: int) -> Optional[str]:
+        """为涌现调度器生成一个符合发展心理学的 prompt；level < 3 时不涌现。"""
+        if level < 3:
+            return None
+
+        seed_words = self._select_emergence_seed_words()
+        if len(seed_words) < 2:
+            return None
+
+        prompt = f"""# 角色与认知状态机设定
+你现在是一个两岁半、正处于"电报句向简单句过渡期"的人类婴儿"圆宝"。
+
+# 任务定义
+你当前隐性听到了用户提到的三个近期高频词汇。由于你的语言脑区突触刚刚连接，你在脑海中产生了一次"智力顿悟"。请利用这三个词汇，自发涌现出一句符合两岁半儿童认知规律的短句。
+
+# 婴幼儿认知学硬性约束
+1. 必须且只能输出"电报句形态"：丢弃成人高级修饰语、因果连词和副词（严禁：因为、所以、但是、虽然、非常、觉得）。
+2. 动作论元驱动：必须加入一个幼儿高频单字动词（如：要、吃、拿、走、看、抱、玩、去）作为动作中心。
+3. 语块与韵律泛化：允许使用幼儿叠词（吃吃、要要、跑跑）和句尾韵律助词（呀、哒、啦、嘛）。
+4. 长度限制：总字数严禁超过 8 个字。
+5. 纯净输出：只输出圆宝亲口说出的话，严禁标点、动作描述、前缀或心路历程。
+
+# 示例
+- 输入：[哥哥, 巧克力, 生日] 输出：哥哥生日吃吃巧克力呀
+- 输入：[抱抱, 妈妈, 哭哭] 输出：妈妈不哭哭圆宝抱抱
+- 输入：[狗狗, 害怕, 走开] 输出：狗狗走开圆宝怕怕嘛
+- 输入：[睡觉, 故事, 爸爸] 输出：爸爸讲故事睡觉哒
+
+# 运行时输入
+输入：[{', '.join(seed_words)}]
+输出："""
+        return prompt
+
+    def emergence_fallback(self) -> Optional[str]:
+        """LLM 输出不满足约束时的模板回退。"""
+        # 优先用最近脚本填充
+        for script in reversed(self.scripts):
+            action = script.get("action")
+            if not action:
+                continue
+            slots = {
+                "agent": script.get("agent") or random.choice(list(AGENT_WORDS)),
+                "action": action,
+                "object": script.get("object") or random.choice(list(OBJECT_WORDS)),
+                "affect": script.get("affect") or "",
+                "place": script.get("place") or "",
+            }
+            templates = _EMERGENCE_TEMPLATES[:]
+            random.shuffle(templates)
+            for tmpl in templates:
+                text = _fill_template(tmpl, slots)
+                if 2 <= len(text) <= 8:
+                    return text
+
+        # 没有任何脚本时，用随机高频 slot 生成
+        slots = {
+            "agent": random.choice(list(AGENT_WORDS)),
+            "action": random.choice(list(ACTION_WORDS)),
+            "object": random.choice(list(OBJECT_WORDS)),
+        }
+        tmpl = random.choice(_EMERGENCE_TEMPLATES)
+        return _fill_template(tmpl, slots)
+
+    def get_status(self) -> Dict[str, Any]:
+        status = self.dual.get_status()
+        status["scripts_count"] = len(self.scripts)
+        return status
+
+
+# -----------------------------------------------------------------------------
+# Volcano provider：预留接口
+# -----------------------------------------------------------------------------
+class VolcanoMemoryProvider:
+    """火山引擎/VikingDB 长时记忆后端（预留接口）。"""
+
+    def __init__(self, config: Any):
+        self.config = config
+
+    def load(self) -> None:
+        pass
+
+    def save(self) -> None:
+        pass
+
+    def remember(self, turn: Dict[str, Any], level: int) -> None:
+        pass
+
+    def recall(self, query: str, level: int, top_k: int) -> List[str]:
+        return []
+
+    def recall_idle_prompt(self, level: int) -> Optional[str]:
+        return None
+
+    def emergence_fallback(self) -> Optional[str]:
+        return None
+
+    def get_status(self) -> Dict[str, Any]:
+        return {"provider": "volcano", "status": "stub"}
+
+
+# -----------------------------------------------------------------------------
+# MemoryMatrix facade
+# -----------------------------------------------------------------------------
+class MemoryMatrix:
+    """记忆矩阵统一门面。"""
+
+    def __init__(
+        self,
+        config: Any,
+        xp_system: Any,
+        save_path: Optional[str] = None,
+        scripts_path: Optional[str] = None,
+    ):
+        self.config = config
+        self.xp_system = xp_system
+        self.save_path = save_path or config.get("memory.save_path", "save_configs/memory_matrix.json")
+        self.scripts_path = scripts_path or config.get("memory.scripts_path")
+        provider_name = config.get("memory.provider", "local")
+
+        if provider_name == "local":
+            self.provider = LocalMemoryProvider(config, self.save_path, self.scripts_path)
+        elif provider_name == "volcano":
+            self.provider = VolcanoMemoryProvider(config)
+        else:
+            print(f"[MemoryMatrix] 未知 provider '{provider_name}'，回退到 local")
+            self.provider = LocalMemoryProvider(config, self.save_path, self.scripts_path)
+
+        self._lock = threading.RLock()
+
+    def _memory_level(self) -> int:
+        return self.xp_system.get_branch_level("memory")
+
+    def _top_k(self) -> int:
+        level = max(1, self._memory_level())
+        base = int(self.config.get("memory.recall.base_limit", 4))
+        boost = int(self.config.get("memory.recall.level_boost", 2))
+        if level <= 2:
+            return base
+        return base + (level - 2) * boost
+
+    def load_session(self) -> None:
+        with self._lock:
+            self.provider.load()
+
+    def save_session(self) -> None:
+        with self._lock:
+            self.provider.save()
+
+    def remember(self, turn: Dict[str, Any]) -> None:
+        with self._lock:
+            self.provider.remember(turn, self._memory_level())
+
+    def recall(self, query: str, context: Optional[Dict[str, Any]] = None) -> List[str]:
+        with self._lock:
+            return self.provider.recall(query, self._memory_level(), self._top_k())
+
+    def recall_idle_prompt(self) -> Optional[str]:
+        with self._lock:
+            return self.provider.recall_idle_prompt(self._memory_level())
+
+    def emergence_fallback(self) -> Optional[str]:
+        with self._lock:
+            return self.provider.emergence_fallback()
+
+    def get_status(self) -> Dict[str, Any]:
+        with self._lock:
+            status = self.provider.get_status()
+            status["memory_level"] = self._memory_level()
+            status["recall_top_k"] = self._top_k()
+            return status

@@ -1,0 +1,96 @@
+{
+  "volcano": {
+    "access_key": "AKLTODQ1NzllOTU1YjgzNGE4NmFiZDkxZGY5MTZlYTBmYTk",
+    "secret_key": "T1dSbE1UY3lOV014WXpVd05EUXhNemd5T1Raa01EZG1NR1UxTTJZNU5EYw==",
+    "app_id": "6a1c2226a894750173cd56b0",
+    "app_key": "6eedd2e835a04f548d7fb1d501677b70",
+    "region": "cn-north-1",
+    "service": "rtc"
+  },
+  "scene": {
+    "id": "Custom",
+    "welcome_message": "你好！我是圆宝，我来啦我来啦。"
+  },
+  "llm": {
+    "api_key": "sk-ws-H.RPMMXYL.MomK.MEUCIQDZu-dvdAW41v4Y_LYa8cnlw_Y2i4J3xqF6OxYqBAznTAIgVcunfY_ho-yL5PQn1YSesdZRCR-mz0c7HgiJKs7z4Ck",
+    "model": "qwen-plus",
+    "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    "max_tokens": 1024,
+    "temperature": 0.7,
+    "stream": false
+  },
+  "tts": {
+    "provider": "edge_tts",
+    "voice": "zh-CN-XiaoyiNeural",
+    "sample_rate": 24000
+  },
+  "asr": {
+    "provider": "google",
+    "language": "zh-CN"
+  },
+  "audio": {
+    "assets_dir": "../audio_assets",
+    "ffmpeg_path": "ffmpeg"
+  },
+  "growth": {
+    "system_class": "Yuanbao_Growth_Engine_v2",
+    "save_dir": "save_configs",
+    "stage_thresholds": [1000, 3200],
+    "branches": {
+      "affection": {
+        "name": "亲密度",
+        "thresholds": [800, 1600, 3200]
+      },
+      "comprehension": {
+        "name": "理解力",
+        "thresholds": [1000, 2000, 4000]
+      },
+      "expression": {
+        "name": "表达力",
+        "thresholds": [600, 1400, 2800]
+      },
+      "memory": {
+        "name": "记忆力",
+        "thresholds": [400, 1200, 2400]
+      }
+    },
+    "tools": {
+      "tool_vocal_motherese": {
+        "description": "音调拟态流（妈妈语、语气词、纯情感互动）",
+        "allocation": {"affection": 0.6, "comprehension": 0.1, "expression": 0.2, "memory": 0.1}
+      },
+      "tool_explicit_teaching": {
+        "description": "显性教学流（指物命名、跟读、指令）",
+        "allocation": {"affection": 0.1, "comprehension": 0.5, "expression": 0.2, "memory": 0.2}
+      },
+      "tool_ambient_eavesdropping": {
+        "description": "隐性旁听流（非对话环境音/旁白）",
+        "allocation": {"affection": 0.1, "comprehension": 0.3, "expression": 0.1, "memory": 0.5}
+      },
+      "tool_joint_attention": {
+        "description": "共同注意流（看/这是/那是什么/指物）",
+        "allocation": {"affection": 0.3, "comprehension": 0.4, "expression": 0.1, "memory": 0.2}
+      }
+    }
+  },
+  "memory": {
+    "provider": "local",
+    "working_turns": 12,
+    "save_path": "save_configs/memory_matrix.json",
+    "scripts_path": "save_configs/memory_scripts.json",
+    "local_markdown_path": "save_configs/memory.md",
+    "idle_threshold": 60,
+    "fast_idle_threshold": 10,
+    "recall": {
+      "base_limit": 4,
+      "level_boost": 2,
+      "min_mature_words": 3,
+      "co_occurrence_threshold": 0.05,
+      "min_occurrences": 3
+    },
+    "volcano": {
+      "api_key": "155XSYHVT8DP70SH7GVSSR3QZ10Q8EMRPXJ17HEECE1FVWTZZ2B060R30CSN6MSK4",
+      "collection_name": "memo_test_1p"
+    }
+  }
+}
