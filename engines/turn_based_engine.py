@@ -59,6 +59,7 @@ from modules.modality_parser import ModalityParser
 from modules.ability_tree import AbilityTree
 from modules.emotion_system import EmotionSystem
 from modules.memory_matrix import MemoryMatrix
+from modules.ability_behavior import AbilityBehaviorEngine
 
 
 class TurnBasedEngine(ConversationEngine):
@@ -96,9 +97,10 @@ class TurnBasedEngine(ConversationEngine):
         self.modality_parser = ModalityParser(config)
         self.ability_tree = AbilityTree(self.xp_system)
         self.emotion_system = EmotionSystem(self.xp_system)
+        self.ability_behavior = AbilityBehaviorEngine(self.ability_tree, self.modality_parser)
 
         # 记忆模块
-        self.memory_matrix = MemoryMatrix(config, self.xp_system)
+        self.memory_matrix = MemoryMatrix(config, self.xp_system, ability_tree=self.ability_tree)
         self._working_turns = int(self.config.get("memory.working_turns", 12))
 
         # 涌现调度器线程状态
@@ -296,8 +298,13 @@ class TurnBasedEngine(ConversationEngine):
             if tmp_path and os.path.exists(tmp_path):
                 os.remove(tmp_path)
 
-    def _build_system_prompt(self, memories: Optional[List[str]] = None) -> str:
-        """根据当前成长状态动态构建 system prompt，可注入召回记忆。"""
+    def _build_system_prompt(
+        self,
+        memories: Optional[List[str]] = None,
+        user_text: str = "",
+        tool_type: str = "",
+    ) -> str:
+        """根据当前成长状态动态构建 system prompt，可注入召回记忆和能力行为指令。"""
         stage, stage_name = self.xp_system.get_stage()
         emotion_bias = self.emotion_system.calculate_emotion_bias()
         emotion_label = self.emotion_system.get_emotion_bias_label(emotion_bias)
@@ -319,13 +326,22 @@ class TurnBasedEngine(ConversationEngine):
 {memory_lines}
 """
 
+        ability_instructions = self.ability_behavior.get_instructions(user_text, tool_type, stage)
+        ability_section = ""
+        if ability_instructions:
+            ability_lines = "\n".join(f"- {item}" for item in ability_instructions)
+            ability_section = f"""
+能力行为指令：
+{ability_lines}
+"""
+
         prompt = f"""{self.system_prompt}
 
 当前成长状态（请根据此状态调整你的回应风格）：
 - 阶段：{stage}（{stage_name}）
 - 行为特点：{stage_behavior}
 - 情感倾向：{emotion_label}（emotion_bias={emotion_bias:.2f}）
-- 已解锁能力：{unlocked_text}{memory_section}
+- 已解锁能力：{unlocked_text}{memory_section}{ability_section}
 
 注意：
 1. 阶段较低时，回应要更简单、更像婴儿；阶段较高时，可以说更完整的短句。
@@ -422,8 +438,9 @@ class TurnBasedEngine(ConversationEngine):
                     print(f"   - {m}")
 
             # 6. 动态 system prompt + LLM 回复
-            dynamic_prompt = self._build_system_prompt(memories)
+            dynamic_prompt = self._build_system_prompt(memories, user_text, tool_type)
             reply = self._call_llm(user_text, system_prompt=dynamic_prompt)
+            reply = self.ability_behavior.apply_nudges(reply, user_text, tool_type)
             reply = self.clean_for_speech(reply)
             print(f"[TurnBasedEngine] 圆宝: {reply}")
 
