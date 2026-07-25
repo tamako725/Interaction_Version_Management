@@ -41,6 +41,7 @@ def _create_engine():
     tmp_dir = _temp_save_dir()
     # 把 save 目录指到临时目录，避免污染工程目录
     config._data["memory"]["save_path"] = os.path.join(tmp_dir, "memory_matrix.json")
+    config._data["memory"]["scripts_path"] = os.path.join(tmp_dir, "memory_scripts.json")
     config._data["growth"]["save_dir"] = tmp_dir
 
     engine = TurnBasedEngine(config, voice_input_provider="text", enable_emergence=False)
@@ -210,6 +211,107 @@ def test_backward_compatibility_without_abilities():
     print("  [OK] 无解锁能力时行为与 Phase 3 一致")
 
 
+from modules.modality_parser import ModalityParser
+
+
+def test_joint_attention_not_over_triggered():
+    print("[Test] 普通疑问句不被规则 fallback 判为 joint_attention...")
+    config = load_config()
+    parser = ModalityParser(config)
+
+    non_joint = [
+        "你叫什么名字",
+        "你会说话吗",
+        "那你会唱歌吗",
+        "你是机器人你怎么知道爱",
+    ]
+    for text in non_joint:
+        result = parser._fallback_classify(text)
+        assert result["tool_type"] != ModalityParser.TOOL_JOINT_ATTENTION, \
+            f"{text} 被误分类为 joint_attention"
+
+    joint = ["看，这是小狗", "指那里", "那个是什么？", "这是什么呢"]
+    for text in joint:
+        result = parser._fallback_classify(text)
+        assert result["tool_type"] == ModalityParser.TOOL_JOINT_ATTENTION, \
+            f"{text} 应被分类为 joint_attention"
+
+    print("  [OK] joint_attention 规则 fallback 已收紧")
+
+
+def test_explicit_memory_slot_filter():
+    print("[Test] 非显性教学只把语义槽词写入显性记忆...")
+    config = load_config()
+
+    tmp_dir = _temp_save_dir()
+    xp = XPSystem(config, save_path=os.path.join(tmp_dir, "xp.json"))
+    matrix = MemoryMatrix(
+        config,
+        xp,
+        save_path=os.path.join(tmp_dir, "mm.json"),
+        scripts_path=os.path.join(tmp_dir, "scripts.json"),
+    )
+    xp.state["branches"]["memory"]["level"] = 2
+
+    matrix.remember({
+        "role": "user",
+        "content": "妈妈也爱你今天晚上",
+        "modality": "tool_vocal_motherese",
+    })
+    explicit = dict(matrix.provider.dual.get_explicit_words(top_k=50))
+    assert "妈妈" in explicit and "爱" in explicit, f"语义槽词未写入: {explicit}"
+    assert "今天" not in explicit and "晚上" not in explicit, f"功能词被污染: {explicit}"
+
+    tmp_dir2 = _temp_save_dir()
+    xp2 = XPSystem(config, save_path=os.path.join(tmp_dir2, "xp.json"))
+    matrix2 = MemoryMatrix(config, xp2, save_path=os.path.join(tmp_dir2, "mm.json"))
+    xp2.state["branches"]["memory"]["level"] = 2
+    matrix2.remember({
+        "role": "user",
+        "content": "说你好",
+        "modality": "tool_explicit_teaching",
+    })
+    explicit2 = dict(matrix2.provider.dual.get_explicit_words(top_k=50))
+    assert "你好" in explicit2, f"显性教学应宽泛记录词汇: {explicit2}"
+
+    print("  [OK] 显性记忆写入已按模态过滤")
+
+
+def test_emergence_seed_diversity():
+    print("[Test] 涌现种子避免重复...")
+    config = load_config()
+
+    tmp_dir = _temp_save_dir()
+    xp = XPSystem(config, save_path=os.path.join(tmp_dir, "xp.json"))
+    matrix = MemoryMatrix(
+        config,
+        xp,
+        save_path=os.path.join(tmp_dir, "mm.json"),
+        scripts_path=os.path.join(tmp_dir, "scripts.json"),
+    )
+    xp.state["branches"]["memory"]["level"] = 3
+
+    matrix.remember({
+        "role": "user",
+        "content": "妈妈抱圆宝",
+        "modality": "tool_vocal_motherese",
+    })
+    matrix.remember({
+        "role": "user",
+        "content": "爸爸吃饼干",
+        "modality": "tool_vocal_motherese",
+    })
+
+    previous = "圆宝知道：妈妈抱圆宝。"
+    seeds = matrix.provider._select_emergence_seed_words(previous_text=previous)
+    assert any(w in ("爸爸", "吃", "饼干") for w in seeds), f"未换种子: {seeds}"
+
+    fallbacks = {matrix.emergence_fallback(previous_text=previous) for _ in range(20)}
+    assert len(fallbacks) > 1, f"回退输出缺乏多样性: {fallbacks}"
+
+    print("  [OK] 涌现种子与回退具备多样性")
+
+
 def main():
     print("=" * 50)
     print("Phase 4 冒烟测试")
@@ -228,6 +330,9 @@ def main():
         test_question_asking_emergence_instruction,
         test_ability_behavior_get_instructions,
         test_backward_compatibility_without_abilities,
+        test_joint_attention_not_over_triggered,
+        test_explicit_memory_slot_filter,
+        test_emergence_seed_diversity,
     ]
 
     for test in tests:
