@@ -97,6 +97,27 @@ _PLAY_CUES = {
 _JOINT_ATTENTION_TRIGGERS = {"看", "瞧", "望", "指", "这是", "那是", "哪里", "什么"}
 
 
+# 音调拟态流子类型检测词表
+_MOTHERESE_QUESTION_PARTICLES = {"吗", "呢", "吧", "什么", "谁", "怎么", "为什么", "哪里", "哪儿", "多少", "几"}
+_MOTHERESE_PRAISE_WORDS = {
+    "可爱", "乖", "棒", "厉害", "聪明", "漂亮", "好棒", "真棒", "好孩子",
+    "喜欢", "爱", "爱你", "亲亲",
+}
+_MOTHERESE_DEPARTURE_NEGATIVE_WORDS = {
+    "拜拜", "再见", "走", "离开", "不理", "不要", "坏", "生气", "难过", "伤心",
+}
+
+
+# 反问模板：从用户话题延伸到幼儿式问题
+_FOLLOW_UP_QUESTIONS = [
+    "妈妈也{action}吗？",
+    "爸爸{action}吗？",
+    "圆宝可以{action}吗？",
+    "{object}在哪里？",
+    "{agent}{action}吗？",
+]
+
+
 class AbilityBehaviorEngine:
     """把能力树解锁状态转化为 prompt 指令和回复轻推。"""
 
@@ -105,10 +126,12 @@ class AbilityBehaviorEngine:
         ability_tree: Any,
         modality_parser: Optional[ModalityParser] = None,
         question_chance: float = 0.25,
+        vocal_question_chance: float = 0.15,
     ):
         self.ability_tree = ability_tree
         self.modality_parser = modality_parser
         self._question_chance = question_chance
+        self._vocal_question_chance = vocal_question_chance
         self._question_force = False
 
     # -------------------------------------------------------------------------
@@ -158,6 +181,30 @@ class AbilityBehaviorEngine:
                 "问题要简短，像幼儿说话。"
             )
 
+        if tool_type == ModalityParser.TOOL_VOCAL_MOTHERESE:
+            subtype = self._detect_motherese_subtype(user_text)
+            if subtype == "question":
+                instructions.append(
+                    "用户在好奇地问你问题。先简短回答，再带一个亲昵动作或感受，"
+                    "让回应像妈妈语一样温暖有韵律，例如“圆宝呀~圆宝在这里~”、"
+                    "“会！圆宝会说话~妈妈也说~”。"
+                )
+            elif subtype == "praise":
+                instructions.append(
+                    "用户在夸你或表达喜爱。你要开心地接受，并回应一个亲昵动作，"
+                    "例如“嘻嘻~圆宝可爱~妈妈抱抱~”、“圆宝亲亲~”。"
+                )
+            elif subtype == "departure_negative":
+                instructions.append(
+                    "用户表达要离开或负面情绪。你要表达不舍、难过或撒娇挽留，"
+                    "例如“不要拜拜~圆宝想你~抱抱~”、“圆宝不坏~圆宝乖~”。"
+                )
+            else:
+                instructions.append(
+                    "用户在和你情感互动。用温暖、简短、有韵律的方式回应，"
+                    "多用叠词和语气词，例如“啊哈~”、“嗯嗯~圆宝在~”。"
+                )
+
         return instructions
 
     def apply_nudges(self, reply: str, user_text: str, tool_type: str) -> str:
@@ -197,6 +244,17 @@ class AbilityBehaviorEngine:
                         reply = f"{sound}！{name}跑{reply}"
                     else:
                         reply = f"{sound}！{name}回家{reply}"
+
+        # 音调拟态流：增加情感韵律轻推
+        if tool_type == ModalityParser.TOOL_VOCAL_MOTHERESE:
+            subtype = self._detect_motherese_subtype(user_text)
+            reply = self._apply_motherese_nudge(reply, user_text, subtype)
+            # 反问作为独立主动性参数接入：question_asking 解锁时按概率触发
+            if "question_asking" in unlocked and self._should_ask_vocal_question():
+                if not self._looks_like_question(reply):
+                    follow_up = self._generate_follow_up_question(user_text)
+                    if follow_up:
+                        reply = f"{reply}{follow_up}"
 
         # 主动提问：后缀
         if "question_asking" in unlocked and self._should_ask_question():
@@ -285,6 +343,92 @@ class AbilityBehaviorEngine:
             return True
         question_particles = {"吗", "呢", "吧", "什么", "哪里", "谁", "怎么"}
         return any(p in text for p in question_particles)
+
+    def _detect_motherese_subtype(self, text: str) -> str:
+        """检测音调拟态流输入的子类型。"""
+        if not text:
+            return "generic"
+        if any(p in text for p in _MOTHERESE_QUESTION_PARTICLES):
+            return "question"
+        if any(w in text for w in _MOTHERESE_PRAISE_WORDS):
+            return "praise"
+        if any(w in text for w in _MOTHERESE_DEPARTURE_NEGATIVE_WORDS):
+            return "departure_negative"
+        return "generic"
+
+    def _apply_motherese_nudge(self, reply: str, user_text: str, subtype: str) -> str:
+        """对音调拟态流回复做情感韵律轻推。"""
+        if not reply:
+            return reply
+        # 如果回复已经有妈妈语特征，不再强制追加
+        if self._looks_like_motherese(reply):
+            return reply
+
+        if subtype == "question":
+            if "~" not in reply and "呀" not in reply and "呢" not in reply:
+                reply = f"{reply}~"
+        elif subtype == "praise":
+            if "嘻嘻" not in reply and "哈哈" not in reply and "开心" not in reply:
+                reply = f"嘻嘻~{reply}"
+        elif subtype == "departure_negative":
+            if "不要" not in reply and "呜" not in reply and "抱抱" not in reply:
+                reply = f"呜~{reply}"
+        else:
+            if "~" not in reply and "呀" not in reply and "啦" not in reply:
+                reply = f"{reply}~"
+        return reply
+
+    @staticmethod
+    def _looks_like_motherese(text: str) -> bool:
+        """判断文本是否已经带有妈妈语/韵律特征。"""
+        if not text:
+            return False
+        motherese_marks = {"~", "呀", "呢", "啦", "嘛", "哇", "呜", "嗯", "啊", "嘻嘻", "哈哈", "亲亲", "抱抱"}
+        return any(m in text for m in motherese_marks)
+
+    def _should_ask_vocal_question(self) -> bool:
+        """是否在音调拟态流回答后追加反问。"""
+        if self._question_force:
+            return True
+        return random.random() < self._vocal_question_chance
+
+    def _generate_follow_up_question(self, user_text: str) -> Optional[str]:
+        """基于用户输入生成一个幼儿式反问。"""
+        if not user_text:
+            return None
+        # 优先从输入中提取已知 slot
+        agent = self._extract_any_slot_word(user_text, AGENT_WORDS)
+        action = self._extract_any_slot_word(user_text, ACTION_WORDS)
+        obj = self._extract_any_slot_word(user_text, OBJECT_WORDS)
+
+        # 如果输入里有动作，问相关主体是否也做这个动作
+        if action:
+            if agent:
+                return f"{agent}{action}吗？"
+            return f"妈妈也{action}吗？"
+        if obj:
+            return f"{obj}在哪里？"
+        if agent:
+            return f"{agent}好吗？"
+
+        # 兜底：基于疑问词生成简单反问
+        if "什么" in user_text:
+            return "妈妈说什么？"
+        if "哪里" in user_text:
+            return "妈妈在哪里？"
+        if "吗" in user_text:
+            return "妈妈知道吗？"
+        return "妈妈呢？"
+
+    @staticmethod
+    def _extract_any_slot_word(text: str, slot_words: set) -> Optional[str]:
+        """从文本中提取第一个属于指定 slot 的词。"""
+        if not text:
+            return None
+        for word in sorted(slot_words, key=len, reverse=True):
+            if word in text:
+                return word
+        return None
 
     # -------------------------------------------------------------------------
     # 工具方法：供测试或外部调试

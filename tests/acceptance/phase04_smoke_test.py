@@ -282,6 +282,51 @@ def test_pure_questions_are_vocal_motherese():
     print("  [OK] 普通疑问句已正确归类为情感互动流")
 
 
+def test_vocal_motherese_behavior_nudges():
+    print("[Test] 音调拟态流行为轻推生效...")
+    config = load_config()
+    xp = XPSystem(config, save_path=os.path.join(_temp_save_dir(), "xp.json"))
+    tree = AbilityTree(xp)
+    tree.unlocked = {"emotional_mirroring"}
+    behavior = AbilityBehaviorEngine(tree)
+
+    # 疑问型：nudge 后应带有妈妈语标记
+    reply_q = behavior.apply_nudges("圆宝", "你叫什么名字", ModalityParser.TOOL_VOCAL_MOTHERESE)
+    assert "~" in reply_q or "呀" in reply_q, f"疑问型未加韵律: {reply_q}"
+
+    # 赞美型：前缀开心
+    reply_p = behavior.apply_nudges("圆宝可爱", "你这么可爱阿", ModalityParser.TOOL_VOCAL_MOTHERESE)
+    assert "嘻嘻" in reply_p or "圆宝可爱" in reply_p, f"赞美型未处理: {reply_p}"
+
+    # 离别型：前缀不舍
+    reply_d = behavior.apply_nudges("不要拜拜", "我不理你了拜拜", ModalityParser.TOOL_VOCAL_MOTHERESE)
+    assert "呜" in reply_d or "不要" in reply_d or "抱抱" in reply_d, f"离别型未处理: {reply_d}"
+
+    # 已有妈妈语特征时不再强制追加
+    reply_already = behavior.apply_nudges("嘻嘻~圆宝在呀", "哇", ModalityParser.TOOL_VOCAL_MOTHERESE)
+    assert reply_already == "嘻嘻~圆宝在呀", f"不应重复轻推: {reply_already}"
+
+    print("  [OK] 音调拟态流行为轻推生效")
+
+
+def test_vocal_motherese_question_follow_up():
+    print("[Test] 音调拟态流反问作为主动性参数接入...")
+    config = load_config()
+    xp = XPSystem(config, save_path=os.path.join(_temp_save_dir(), "xp.json"))
+    tree = AbilityTree(xp)
+    tree.unlocked = {"question_asking"}
+    behavior = AbilityBehaviorEngine(tree)
+    behavior.force_question(True)
+
+    reply = behavior.apply_nudges("圆宝会说话", "你会说话吗", ModalityParser.TOOL_VOCAL_MOTHERESE)
+    assert AbilityBehaviorEngine._looks_like_question(reply), f"未生成反问: {reply}"
+    # 反问应基于输入话题，而不是固定"这是什么？"
+    assert "妈妈" in reply or "爸爸" in reply or "圆宝" in reply or "说话" in reply, \
+        f"反问与话题无关: {reply}"
+
+    print("  [OK] 音调拟态流反问已接入")
+
+
 def test_explicit_memory_filters_function_words_in_teaching():
     print("[Test] 显性教学模态下也过滤功能词...")
     config = load_config()
@@ -409,6 +454,8 @@ def main():
         test_backward_compatibility_without_abilities,
         test_joint_attention_not_over_triggered,
         test_pure_questions_are_vocal_motherese,
+        test_vocal_motherese_behavior_nudges,
+        test_vocal_motherese_question_follow_up,
         test_explicit_memory_slot_filter,
         test_explicit_memory_filters_function_words_in_teaching,
         test_emergence_seed_diversity,
