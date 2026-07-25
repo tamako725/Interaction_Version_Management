@@ -92,6 +92,11 @@ class AbilityTree:
         """XP 变化后调用，检查新解锁节点。"""
         return self._check_unlocks()
 
+    def reset(self) -> None:
+        """重置能力树解锁状态。"""
+        self.unlocked = set()
+        self._check_unlocks()
+
     def is_unlocked(self, node_id: str) -> bool:
         return node_id in self.unlocked
 

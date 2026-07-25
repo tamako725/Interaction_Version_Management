@@ -190,6 +190,24 @@ class AbilityBehaviorEngine:
                 "问题要简短，像幼儿说话。"
             )
 
+        if tool_type == ModalityParser.TOOL_EXPLICIT_TEACHING:
+            # 按成长阶段限制教学跟读的长度/复杂度，避免小月龄直接复述长句
+            if stage == 1:
+                instructions.append(
+                    "用户在教你说话，但你现在只会发拟声和叠词，"
+                    "只回应一两个字或叠词，例如“呀”“呀呀”“好”。不要复述整句。"
+                )
+            elif stage == 2:
+                instructions.append(
+                    "用户在教你说话，但你只能模仿 2-4 个字的关键词或电报句，"
+                    "例如教“锄禾日当午”时只回应“禾禾”或“种田”。不要复述超过 4 个字。"
+                )
+            else:
+                instructions.append(
+                    "用户在教你说话，你可以模仿 4-8 个字的短句，"
+                    "但不要复述超过 10 个字的成人长句。"
+                )
+
         if tool_type == ModalityParser.TOOL_VOCAL_MOTHERESE:
             subtype = self._detect_motherese_subtype(user_text)
             # 统一框架：回答/回声 + 身体动作/亲昵感受，让回应像真实婴儿互动
@@ -223,7 +241,7 @@ class AbilityBehaviorEngine:
 
         return instructions
 
-    def apply_nudges(self, reply: str, user_text: str, tool_type: str) -> str:
+    def apply_nudges(self, reply: str, user_text: str, tool_type: str, stage: int = 1) -> str:
         """
         LLM 输出后，若未命中能力行为，做确定性轻推。
         轻推保持幼儿化、短句化，并通过 clean_for_speech 后处理。
@@ -271,6 +289,10 @@ class AbilityBehaviorEngine:
                     follow_up = self._generate_follow_up_question(user_text)
                     if follow_up:
                         reply = f"{reply}{follow_up}"
+
+        # 显教模态：按阶段截断，防止 LLM 完整复述成人长句
+        if tool_type == ModalityParser.TOOL_EXPLICIT_TEACHING:
+            reply = self._clamp_teaching_length(reply, stage)
 
         # 主动提问：后缀
         if "question_asking" in unlocked and self._should_ask_question():
@@ -349,6 +371,17 @@ class AbilityBehaviorEngine:
         if self._question_force:
             return True
         return random.random() < self._question_chance
+
+    def _clamp_teaching_length(self, reply: str, stage: int) -> str:
+        """显教模态下按成长阶段截断回复，避免低阶段复述长句。"""
+        if not reply:
+            return reply
+        # 按阶段限制字符数（中文一字一音节）
+        max_len = {1: 2, 2: 4}.get(stage, 10)
+        if len(reply) <= max_len:
+            return reply
+        # 截断到最大长度；中文按字截断即可，后续可优化为按语义词截断
+        return reply[:max_len]
 
     @staticmethod
     def _looks_like_question(text: str) -> bool:

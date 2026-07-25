@@ -111,6 +111,8 @@ def main():
 
     if args.reset_xp:
         engine.xp_system.reset()
+        engine.ability_tree.reset()
+        print("[main] 成长进度与能力树已重置")
 
     # 4. 启动引擎
     welcome_message = config.get("scene.welcome_message", "你好！我是圆宝。")

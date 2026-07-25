@@ -440,7 +440,8 @@ class TurnBasedEngine(ConversationEngine):
             # 6. 动态 system prompt + LLM 回复
             dynamic_prompt = self._build_system_prompt(memories, user_text, tool_type)
             reply = self._call_llm(user_text, system_prompt=dynamic_prompt)
-            reply = self.ability_behavior.apply_nudges(reply, user_text, tool_type)
+            stage, _ = self.xp_system.get_stage()
+            reply = self.ability_behavior.apply_nudges(reply, user_text, tool_type, stage=stage)
             reply = self.clean_for_speech(reply)
             print(f"[TurnBasedEngine] 圆宝: {reply}")
 

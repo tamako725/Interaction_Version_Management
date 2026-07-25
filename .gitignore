@@ -7,6 +7,7 @@ __pycache__/
 # 运行时生成的日志与存档
 logs/
 save_configs/
+save_configs_fixed_backup/
 *.log
 
 # 临时音频文件

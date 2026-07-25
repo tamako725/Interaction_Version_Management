@@ -313,6 +313,32 @@ def test_vocal_motherese_behavior_nudges():
     print("  [OK] 音调拟态流行为轻推生效")
 
 
+def test_explicit_teaching_respects_growth_stage():
+    print("[Test] 显教模态按成长阶段限制跟读长度...")
+    config = load_config()
+    xp = XPSystem(config, save_path=os.path.join(_temp_save_dir(), "xp.json"))
+    tree = AbilityTree(xp)
+    behavior = AbilityBehaviorEngine(tree)
+
+    # Stage 1：回复应被截断到最多 2 字
+    reply1 = behavior.apply_nudges("锄禾日当午", "跟我说锄禾日当午", ModalityParser.TOOL_EXPLICIT_TEACHING, stage=1)
+    assert len(reply1) <= 2, f"Stage 1 不应复述长句: {reply1}"
+
+    # Stage 2：回复应被截断到最多 4 字
+    reply2 = behavior.apply_nudges("锄禾日当午", "跟我说锄禾日当午", ModalityParser.TOOL_EXPLICIT_TEACHING, stage=2)
+    assert len(reply2) <= 4, f"Stage 2 不应复述超过 4 字: {reply2}"
+
+    # Stage 3：允许较长但仍不超过 10 字
+    reply3 = behavior.apply_nudges("锄禾日当午汗滴禾下土", "跟我说锄禾日当午汗滴禾下土", ModalityParser.TOOL_EXPLICIT_TEACHING, stage=3)
+    assert len(reply3) <= 10, f"Stage 3 不应复述超过 10 字: {reply3}"
+
+    # Stage 2 prompt 中应包含阶段限制指令
+    instructions = behavior.get_instructions("跟我说你好", ModalityParser.TOOL_EXPLICIT_TEACHING, stage=2)
+    assert any("2-4 个字" in i for i in instructions), f"Stage 2 未注入显教限制: {instructions}"
+
+    print(f"  [OK] 显教模态按阶段限制: stage1={reply1}, stage2={reply2}, stage3={reply3}")
+
+
 def test_vocal_motherese_question_follow_up():
     print("[Test] 音调拟态流反问作为主动性参数接入...")
     config = load_config()
@@ -459,6 +485,7 @@ def main():
         test_joint_attention_not_over_triggered,
         test_pure_questions_are_vocal_motherese,
         test_vocal_motherese_behavior_nudges,
+        test_explicit_teaching_respects_growth_stage,
         test_vocal_motherese_question_follow_up,
         test_explicit_memory_slot_filter,
         test_explicit_memory_filters_function_words_in_teaching,
