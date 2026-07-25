@@ -403,14 +403,25 @@ class LocalMemoryProvider:
         self.dual._save_memory()
         self._save_scripts()
 
-    def _add_explicit_words(self, text: str) -> None:
-        """从显性教学内容中提取并记录词汇。"""
+    def _add_explicit_words(self, text: str, modality: Optional[str] = None) -> None:
+        """
+        从用户输入中提取并记录词汇到显性记忆库。
+        - 显性教学流：保留宽泛规则，记录 COMMON_BIGRAMS 或长度 ≥2 的词；
+        - 其它模态：只记录已知语义槽（人物/动作/东西/情绪/地方）中的词，
+          避免成人长句中的功能词污染显性记忆。
+        """
         words = _tokenize(text)
+        is_teaching = modality == "tool_explicit_teaching"
         for word in words:
             if not _is_meaningful_token(word):
                 continue
-            if word in COMMON_BIGRAMS or len(word) >= 2:
-                self.dual.add_explicit_word(word, weight=1)
+            if is_teaching:
+                if word in COMMON_BIGRAMS or len(word) >= 2:
+                    self.dual.add_explicit_word(word, weight=1)
+            else:
+                slot = get_word_slot(word)
+                if slot in ("AGENT", "ACTION", "OBJECT", "AFFECT", "PLACE"):
+                    self.dual.add_explicit_word(word, weight=1)
 
     def remember(self, turn: Dict[str, Any], level: int) -> None:
         """
@@ -427,9 +438,9 @@ class LocalMemoryProvider:
         if not content:
             return
 
-        # 显性教学流：提取关键词进入显性记忆库
-        if role == "user" and modality == "tool_explicit_teaching":
-            self._add_explicit_words(content)
+        # 用户输入提取关键词进入显性记忆库；教学模态宽松，其它模态严格按 slot 过滤
+        if role == "user":
+            self._add_explicit_words(content, modality)
 
         # 所有非空文本都进入隐性共现语料库
         self.dual.add_implicit_text(content)
@@ -506,60 +517,104 @@ class LocalMemoryProvider:
 
         return results[:top_k]
 
-    def _select_emergence_seed_words(self) -> List[str]:
+    def _script_emergence_score(self, script: Dict[str, Any]) -> int:
+        """评估一个脚本作为涌现素材的质量分数。"""
+        action = script.get("action")
+        has_entity = bool(
+            script.get("agent") or script.get("object") or script.get("affect")
+        )
+        is_pure_negation = script.get("neg", False) and not has_entity
+        score = 0
+        if action:
+            score += 3
+        if has_entity:
+            score += 2
+        if script.get("agent"):
+            score += 1
+        if script.get("object"):
+            score += 1
+        if is_pure_negation:
+            score -= 5
+        return score
+
+    def _script_seed_words(self, script: Dict[str, Any]) -> List[str]:
+        """从脚本中提取用于涌现的种子词（人物/动作/东西/情绪）。"""
+        words = []
+        for key in ("agent", "action", "object", "affect"):
+            val = script.get(key)
+            if val and val not in words:
+                words.append(val)
+        return words
+
+    def _seed_matches_previous(self, words: List[str], previous_text: Optional[str]) -> bool:
+        """判断一组种子词是否全部出现在上一次涌现文本中。"""
+        if not previous_text or not words:
+            return False
+        return all(w in previous_text for w in words)
+
+    def _select_emergence_script(self, previous_text: Optional[str] = None) -> Optional[Dict[str, Any]]:
+        """
+        从合理脚本中按质量加权随机选择一个。
+        若提供了上一次涌现文本，优先避开与上次完全重复的种子。
+        """
+        candidates = []
+        for script in self.scripts:
+            if not _is_plausible_emergence_script(script):
+                continue
+            words = self._script_seed_words(script)
+            if len(words) < 2:
+                continue
+            score = self._script_emergence_score(script)
+            candidates.append((score, script, words))
+
+        if not candidates:
+            return None
+
+        candidates.sort(key=lambda x: x[0], reverse=True)
+        top = candidates[:5]
+
+        if previous_text:
+            non_matching = [
+                item for item in top
+                if not self._seed_matches_previous(item[2], previous_text)
+            ]
+            if non_matching:
+                top = non_matching
+
+        weights = [item[0] for item in top]
+        chosen = random.choices(top, weights=weights)[0]
+        return chosen[1]
+
+    def _select_emergence_seed_words(self, previous_text: Optional[str] = None) -> List[str]:
         """
         为涌现选择一个连贯事件脚本中的种子词。
         优先从单一完整脚本中选取，保证动作-论元一致性；
-        避免使用纯否定/纠错类脚本，防止错误自我强化。
+        避免使用纯否定/纠错类脚本，防止错误自我强化；
+        通过加权随机和去重上一次涌现，增加多样性。
         """
-        # 按质量分数排序：有动作+实体且合理的脚本优先
-        scored_scripts = []
-        for script in self.scripts:
-            action = script.get("action")
-            has_entity = bool(
-                script.get("agent") or script.get("object") or script.get("affect")
-            )
-            is_pure_negation = script.get("neg", False) and not has_entity
-            score = 0
-            if action:
-                score += 3
-            if has_entity:
-                score += 2
-            if script.get("agent"):
-                score += 1
-            if script.get("object"):
-                score += 1
-            if is_pure_negation:
-                score -= 5
-            scored_scripts.append((score, script))
+        script = self._select_emergence_script(previous_text)
+        if script is not None:
+            return self._script_seed_words(script)[:3]
 
-        scored_scripts.sort(key=lambda x: x[0], reverse=True)
+        # 兜底：使用已知合理的默认事件，尽量避开上一次涌现
+        safe_seeds = [
+            seeds for seeds in _SAFE_EMERGENCE_SEEDS
+            if not self._seed_matches_previous(seeds, previous_text)
+        ]
+        if not safe_seeds:
+            safe_seeds = _SAFE_EMERGENCE_SEEDS
+        return random.choice(safe_seeds)
 
-        for score, script in scored_scripts:
-            if not _is_plausible_emergence_script(script):
-                continue
-            words = []
-            # 保持事件语义连贯：人物 -> 动作 -> 东西 -> 情绪
-            for key in ("agent", "action", "object", "affect"):
-                val = script.get(key)
-                if val and val not in words:
-                    words.append(val)
-            if len(words) >= 2:
-                return words[:3]
-
-        # 兜底：使用已知合理的默认事件
-        return random.choice(_SAFE_EMERGENCE_SEEDS)
-
-    def _fallback_seed_words(self) -> List[str]:
+    def _fallback_seed_words(self, previous_text: Optional[str] = None) -> List[str]:
         """没有可用脚本时的安全种子词。"""
-        return random.choice(_SAFE_EMERGENCE_SEEDS)
+        return self._select_emergence_seed_words(previous_text)
 
-    def recall_idle_prompt(self, level: int, extra_instructions: Optional[List[str]] = None) -> Optional[str]:
+    def recall_idle_prompt(self, level: int, extra_instructions: Optional[List[str]] = None, previous_text: Optional[str] = None) -> Optional[str]:
         """为涌现调度器生成一个符合发展心理学的 prompt；level < 3 时不涌现。"""
         if level < 3:
             return None
 
-        seed_words = self._select_emergence_seed_words()
+        seed_words = self._select_emergence_seed_words(previous_text)
         if len(seed_words) < 2:
             return None
 
@@ -596,15 +651,12 @@ class LocalMemoryProvider:
 输出："""
         return prompt
 
-    def emergence_fallback(self) -> Optional[str]:
-        """LLM 输出不满足约束时的模板回退。"""
-        # 优先用合理的最近脚本填充，避免跨脚本混用论元
-        for script in reversed(self.scripts):
-            if not _is_plausible_emergence_script(script):
-                continue
+    def emergence_fallback(self, previous_text: Optional[str] = None) -> Optional[str]:
+        """LLM 输出不满足约束时的模板回退，使用加权随机选择脚本并避开上一次涌现。"""
+        # 优先用合理脚本填充，避免跨脚本混用论元
+        script = self._select_emergence_script(previous_text)
+        if script is not None:
             action = script.get("action")
-            if not action:
-                continue
             slots = {
                 "agent": script.get("agent") or "",
                 "action": action,
@@ -619,25 +671,14 @@ class LocalMemoryProvider:
                 if 2 <= len(text) <= 8:
                     return text
 
-        # 没有任何合理脚本时，用安全默认事件
-        slots = {
-            "agent": random.choice(list(AGENT_WORDS)),
-            "action": random.choice(list(ACTION_WORDS)),
-            "object": random.choice(list(OBJECT_WORDS)),
-        }
-        # 避免无生命主体做生命体动作
-        max_attempts = 10
-        for _ in range(max_attempts):
-            tmpl = random.choice(_EMERGENCE_TEMPLATES)
-            text = _fill_template(tmpl, slots)
-            if 2 <= len(text) <= 8:
-                script = _extract_script(text)
-                if _is_plausible_emergence_script(script):
-                    return text
-            slots["action"] = random.choice(list(ACTION_WORDS))
-
-        # 最终兜底：使用安全默认种子
-        seeds = random.choice(_SAFE_EMERGENCE_SEEDS)
+        # 没有任何合理脚本时，用安全默认事件，尽量避开上一次涌现
+        safe_seeds = [
+            seeds for seeds in _SAFE_EMERGENCE_SEEDS
+            if not self._seed_matches_previous(seeds, previous_text)
+        ]
+        if not safe_seeds:
+            safe_seeds = _SAFE_EMERGENCE_SEEDS
+        seeds = random.choice(safe_seeds)
         slots = {
             "agent": seeds[0],
             "action": seeds[1],
@@ -676,7 +717,7 @@ class VolcanoMemoryProvider:
     def recall_idle_prompt(self, level: int, **kwargs) -> Optional[str]:
         return None
 
-    def emergence_fallback(self) -> Optional[str]:
+    def emergence_fallback(self, **kwargs) -> Optional[str]:
         return None
 
     def get_status(self) -> Dict[str, Any]:
@@ -760,14 +801,18 @@ class MemoryMatrix:
             return []
         return behavior.get_emergence_instructions()
 
-    def recall_idle_prompt(self) -> Optional[str]:
+    def recall_idle_prompt(self, previous_text: Optional[str] = None) -> Optional[str]:
         with self._lock:
             extra = self._ability_emergence_instructions()
-            return self.provider.recall_idle_prompt(self._memory_level(), extra_instructions=extra)
+            return self.provider.recall_idle_prompt(
+                self._memory_level(),
+                extra_instructions=extra,
+                previous_text=previous_text,
+            )
 
-    def emergence_fallback(self) -> Optional[str]:
+    def emergence_fallback(self, previous_text: Optional[str] = None) -> Optional[str]:
         with self._lock:
-            return self.provider.emergence_fallback()
+            return self.provider.emergence_fallback(previous_text)
 
     def get_status(self) -> Dict[str, Any]:
         with self._lock:
