@@ -520,7 +520,7 @@ class TurnBasedEngine(ConversationEngine):
                 continue
 
             try:
-                prompt = self.memory_matrix.recall_idle_prompt()
+                prompt = self.memory_matrix.recall_idle_prompt(previous_text=self._last_emergence_text)
                 if not prompt:
                     continue
 
@@ -530,7 +530,7 @@ class TurnBasedEngine(ConversationEngine):
                 if reply:
                     reply = self.clean_for_speech(reply)
                     if not self._is_valid_emergence(reply):
-                        fallback = self.memory_matrix.emergence_fallback()
+                        fallback = self.memory_matrix.emergence_fallback(previous_text=self._last_emergence_text)
                         if fallback and self._is_valid_emergence(fallback):
                             print(f"[TurnBasedEngine] LLM 涌现不合约束，回退到模板: {fallback}")
                             reply = fallback
