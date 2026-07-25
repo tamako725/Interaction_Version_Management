@@ -60,6 +60,7 @@ from modules.ability_tree import AbilityTree
 from modules.emotion_system import EmotionSystem
 from modules.memory_matrix import MemoryMatrix
 from modules.ability_behavior import AbilityBehaviorEngine
+from modules.tts_provider import create_tts_provider, TTSProviderBase
 
 
 class TurnBasedEngine(ConversationEngine):
@@ -81,8 +82,15 @@ class TurnBasedEngine(ConversationEngine):
         self.system_prompt: str = ""
         self.voice_params: Dict[str, Any] = {}
         self.history: list = []
-        self._voice = self.config.get("tts.voice", "zh-CN-XiaoyiNeural")
         self._sample_rate = int(self.config.get("tts.sample_rate", 24000))
+
+        # TTS Provider（Phase 5.0 抽象层）
+        try:
+            self._tts_provider: TTSProviderBase = create_tts_provider(config)
+            print(f"[TurnBasedEngine] TTS Provider: {type(self._tts_provider).__name__}")
+        except Exception as e:
+            print(f"[TurnBasedEngine] TTS Provider 创建失败: {e}，将无法发声")
+            self._tts_provider = None
         self._llm_model = self.config.get("llm.model", "qwen-plus")
         self._llm_api_key = self.config.get("llm.api_key")
         self._llm_temperature = float(self.config.get("llm.temperature", 0.7))
@@ -256,32 +264,42 @@ class TurnBasedEngine(ConversationEngine):
             return "（我暂时没想好怎么说）"
 
     async def _speak(self, text: str) -> None:
-        """使用 edge-tts 生成音频，应用 baby_voice_effect，并播放。"""
-        if not EDGE_TTS_AVAILABLE or not PYDUB_AVAILABLE:
+        """通过 TTS Provider 生成音频，应用 baby_voice_effect，并播放。"""
+        if self._tts_provider is None or not self._tts_provider.is_available():
             print(f"[TurnBasedEngine] TTS 不可用，文本回复：{text}")
             return
 
-        tmp_path = None
+        if not PYDUB_AVAILABLE:
+            print(f"[TurnBasedEngine] pydub 不可用，无法解码音频")
+            return
+
         try:
-            with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as tmp:
-                tmp_path = tmp.name
+            # 1. 调用 TTS Provider 获取音频字节
+            audio_bytes, sample_rate = await self._tts_provider.synthesize(text, self.voice_params)
 
-            communicate = edge_tts.Communicate(text, self._voice)
-            await communicate.save(tmp_path)
+            # 2. 解码为 numpy 数组
+            tmp_path = None
+            try:
+                with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as tmp:
+                    tmp_path = tmp.name
+                with open(tmp_path, "wb") as f:
+                    f.write(audio_bytes)
 
-            # 解码为 numpy 数组
-            audio = AudioSegment.from_file(tmp_path, format="mp3")
-            audio = audio.set_frame_rate(self._sample_rate).set_channels(1)
-            audio_np = np.array(audio.get_array_of_samples()).astype(np.int16)
+                audio = AudioSegment.from_file(tmp_path, format="mp3")
+                audio = audio.set_frame_rate(sample_rate).set_channels(1)
+                audio_np = np.array(audio.get_array_of_samples()).astype(np.int16)
+            finally:
+                if tmp_path and os.path.exists(tmp_path):
+                    os.remove(tmp_path)
 
-            # 应用婴儿音色效果
+            # 3. 应用婴儿音色效果
             emotion_bias = float(self.voice_params.get("emotion_bias", 0.5))
-            audio_np = baby_voice_effect(audio_np, self._sample_rate, emotion_bias)
+            audio_np = baby_voice_effect(audio_np, sample_rate, emotion_bias)
 
-            # 播放
+            # 4. 播放
             info = play_numpy_audio(
                 audio_np,
-                sample_rate=self._sample_rate,
+                sample_rate=sample_rate,
                 fallback_dir=tempfile.gettempdir(),
                 save_always=False,
             )
@@ -294,9 +312,6 @@ class TurnBasedEngine(ConversationEngine):
                 print(f"[TurnBasedEngine] 播放失败: {err}，已落盘: {saved}")
         except Exception as e:
             print(f"[TurnBasedEngine] TTS 生成失败: {e}")
-        finally:
-            if tmp_path and os.path.exists(tmp_path):
-                os.remove(tmp_path)
 
     def _build_system_prompt(
         self,
