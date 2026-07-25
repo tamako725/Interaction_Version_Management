@@ -71,13 +71,14 @@ class ModalityParser:
 四种交互类型定义：
 1. tool_vocal_motherese（音调拟态流）：妈妈语、语气词、情感逗弄、共情表达
    - 例如："啊~ 小宝贝真乖~"、"元宝真棒"、"我好累呀"
-2. tool_explicit_teaching（显性教学流）：明确教导、指令、跟读
-   - 例如："叫爸爸"、"说你好"、"跟我学"、"念一下"
+2. tool_explicit_teaching（显性教学流）：明确教导、指令、跟读，要求圆宝重复或模仿某个词
+   - 例如：”叫爸爸”、”说你好”、”跟我学”、”念一下”、”圆宝说苹果”
+   - 注意：普通疑问句如”你叫什么名字？”、”你会做什么？”不是教学，应归类为 tool_vocal_motherese。
 3. tool_ambient_eavesdropping（隐性旁听流）：不是对圆宝说话，成人对话、环境旁白
-   - 例如："明天开会记得带资料"、"今天天气真好"、"他说今天不来了"
-4. tool_joint_attention（共同注意流）：用户通过指向、展示或引导圆宝的注意力来共同关注某物；输入里必须包含“看/这是/那是/这个/那个/指”等指向词或引导词。
-   - 例如："看，这是小狗"、"看，那是什么？"、"看飞机"、"指那边"
-   - 注意：单纯的疑问句如"你叫什么名字？"、"你会说话吗？"、"那你会唱歌吗？"不属于共同注意流。
+   - 例如：”明天开会记得带资料”、”今天天气真好”、”他说今天不来了”
+4. tool_joint_attention（共同注意流）：用户通过指向、展示或引导圆宝的注意力来共同关注某物；输入里必须包含”看/这是/那是/这个/那个/指”等指向词或引导词。
+   - 例如：”看，这是小狗”、”看，那是什么？”、”看飞机”、”指那边”
+   - 注意：单纯的疑问句如”你叫什么名字？”、”你会说话吗？”、”那你会唱歌吗？”不属于共同注意流。
 
 请输出JSON格式：
 {{"tool_type": "工具类型", "confidence": 0-1, "is_eavesdropping": true/false}}
@@ -131,6 +132,9 @@ class ModalityParser:
         third_person = ["他", "她", "他们", "她们", "它"]
         has_third_person = any(p in text for p in third_person)
 
+        question_words = ["吗", "呢", "吧", "什么", "谁", "怎么", "为什么", "哪里", "哪儿", "多少", "几"]
+        has_question = any(word in text for word in question_words)
+
         # 共同注意优先级最高
         if has_joint and not has_adult_topic:
             return {
@@ -146,6 +150,15 @@ class ModalityParser:
                 "confidence": 0.85,
                 "is_eavesdropping": True,
                 "weights": self._get_weights(self.TOOL_AMBIENT_EAVESDROPPING),
+            }
+
+        # 普通疑问句（无明确教学指令）走情感互动流，避免被当成生硬教学
+        if has_question and not (has_yuanbao_name and has_command):
+            return {
+                "tool_type": self.TOOL_VOCAL_MOTHERESE,
+                "confidence": 0.8,
+                "is_eavesdropping": False,
+                "weights": self._get_weights(self.TOOL_VOCAL_MOTHERESE),
             }
 
         if has_yuanbao_name:

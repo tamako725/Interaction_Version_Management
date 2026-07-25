@@ -239,6 +239,83 @@ def test_joint_attention_not_over_triggered():
     print("  [OK] joint_attention 规则 fallback 已收紧")
 
 
+def test_pure_questions_are_vocal_motherese():
+    print("[Test] 普通疑问句走情感互动流而非教学流...")
+    config = load_config()
+    parser = ModalityParser(config)
+
+    questions = [
+        "你叫什么名字",
+        "你会说话吗",
+        "那你会唱歌吗",
+        "你会做些什么",
+        "你知道我是谁吗",
+        "你怎么知道什么是喜欢",
+        "你喜欢我吗",
+    ]
+    for text in questions:
+        result = parser._fallback_classify(text)
+        assert result["tool_type"] == ModalityParser.TOOL_VOCAL_MOTHERESE, \
+            f"{text} 应被分类为 vocal_motherese，实际: {result['tool_type']}"
+
+    # 带明确教学指令的疑问句仍归为教学（需要称呼圆宝或明确对象）
+    teaching_questions = [
+        "圆宝说妈妈",
+        "跟我学猫叫",
+        "你说爸爸",
+    ]
+    for text in teaching_questions:
+        result = parser._fallback_classify(text)
+        assert result["tool_type"] == ModalityParser.TOOL_EXPLICIT_TEACHING, \
+            f"{text} 应被分类为 explicit_teaching，实际: {result['tool_type']}"
+
+    # 无明确教学对象的疑问句走情感互动
+    ambiguous_questions = [
+        "你说什么",
+        "跟我学什么",
+    ]
+    for text in ambiguous_questions:
+        result = parser._fallback_classify(text)
+        assert result["tool_type"] == ModalityParser.TOOL_VOCAL_MOTHERESE, \
+            f"{text} 应被分类为 vocal_motherese，实际: {result['tool_type']}"
+
+    print("  [OK] 普通疑问句已正确归类为情感互动流")
+
+
+def test_explicit_memory_filters_function_words_in_teaching():
+    print("[Test] 显性教学模态下也过滤功能词...")
+    config = load_config()
+
+    tmp_dir = _temp_save_dir()
+    xp = XPSystem(config, save_path=os.path.join(tmp_dir, "xp.json"))
+    matrix = MemoryMatrix(
+        config,
+        xp,
+        save_path=os.path.join(tmp_dir, "mm.json"),
+        scripts_path=os.path.join(tmp_dir, "scripts.json"),
+    )
+    xp.state["branches"]["memory"]["level"] = 2
+
+    matrix.remember({
+        "role": "user",
+        "content": "你会做些什么",
+        "modality": "tool_explicit_teaching",
+    })
+    matrix.remember({
+        "role": "user",
+        "content": "你知道什么是爱吗",
+        "modality": "tool_explicit_teaching",
+    })
+    explicit = dict(matrix.provider.dual.get_explicit_words(top_k=50))
+    assert "你会" not in explicit, f"功能词被污染: {explicit}"
+    assert "做些" not in explicit, f"功能词被污染: {explicit}"
+    assert "什么" not in explicit, f"疑问词被污染: {explicit}"
+    assert "知道" not in explicit, f"疑问词被污染: {explicit}"
+    assert "怎么" not in explicit, f"疑问词被污染: {explicit}"
+
+    print("  [OK] 教学模态下功能词已过滤")
+
+
 def test_explicit_memory_slot_filter():
     print("[Test] 非显性教学只把语义槽词写入显性记忆...")
     config = load_config()
@@ -331,7 +408,9 @@ def main():
         test_ability_behavior_get_instructions,
         test_backward_compatibility_without_abilities,
         test_joint_attention_not_over_triggered,
+        test_pure_questions_are_vocal_motherese,
         test_explicit_memory_slot_filter,
+        test_explicit_memory_filters_function_words_in_teaching,
         test_emergence_seed_diversity,
     ]
 
