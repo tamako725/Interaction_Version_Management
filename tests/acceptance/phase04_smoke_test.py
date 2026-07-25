@@ -290,21 +290,25 @@ def test_vocal_motherese_behavior_nudges():
     tree.unlocked = {"emotional_mirroring"}
     behavior = AbilityBehaviorEngine(tree)
 
-    # 疑问型：nudge 后应带有妈妈语标记
+    # 疑问型：nudge 后应带有妈妈语气词或动作
     reply_q = behavior.apply_nudges("圆宝", "你叫什么名字", ModalityParser.TOOL_VOCAL_MOTHERESE)
-    assert "~" in reply_q or "呀" in reply_q, f"疑问型未加韵律: {reply_q}"
+    assert "呀" in reply_q or "呢" in reply_q or "抱抱" in reply_q, f"疑问型未加韵律: {reply_q}"
 
     # 赞美型：前缀开心
     reply_p = behavior.apply_nudges("圆宝可爱", "你这么可爱阿", ModalityParser.TOOL_VOCAL_MOTHERESE)
-    assert "嘻嘻" in reply_p or "圆宝可爱" in reply_p, f"赞美型未处理: {reply_p}"
+    assert "嘻嘻" in reply_p or "开心" in reply_p or "抱抱" in reply_p, f"赞美型未处理: {reply_p}"
 
     # 离别型：前缀不舍
     reply_d = behavior.apply_nudges("不要拜拜", "我不理你了拜拜", ModalityParser.TOOL_VOCAL_MOTHERESE)
     assert "呜" in reply_d or "不要" in reply_d or "抱抱" in reply_d, f"离别型未处理: {reply_d}"
 
-    # 已有妈妈语特征时不再强制追加
-    reply_already = behavior.apply_nudges("嘻嘻~圆宝在呀", "哇", ModalityParser.TOOL_VOCAL_MOTHERESE)
-    assert reply_already == "嘻嘻~圆宝在呀", f"不应重复轻推: {reply_already}"
+    # 已有妈妈语特征时不再强制追加（使用会被朗读的中文标记）
+    reply_already = behavior.apply_nudges("嘻嘻，圆宝在呀", "哇", ModalityParser.TOOL_VOCAL_MOTHERESE)
+    assert reply_already == "嘻嘻，圆宝在呀", f"不应重复轻推: {reply_already}"
+
+    # 身份问句特殊扩展
+    reply_name = behavior.apply_nudges("圆宝", "你叫什么名字", ModalityParser.TOOL_VOCAL_MOTHERESE)
+    assert "抱抱" in reply_name, f"身份问句未扩展: {reply_name}"
 
     print("  [OK] 音调拟态流行为轻推生效")
 

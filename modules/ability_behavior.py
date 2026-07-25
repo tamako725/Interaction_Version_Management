@@ -117,6 +117,15 @@ _FOLLOW_UP_QUESTIONS = [
     "{agent}{action}吗？",
 ]
 
+# 音调拟态流可用的身体动作 / 亲昵感受词（会被朗读，不要含 ~ 等特殊符号）
+_MOTHERESE_ACTIONS = [
+    "抱抱", "亲亲", "拍拍", "跳跳", "笑笑", "跑跑", "找找", "吃吃",
+    "牵牵手", "拉拉手", "拍拍手", "跺跺脚",
+]
+_MOTHERESE_FEELINGS = [
+    "开心", "难过", "委屈", "喜欢", "想你", "乖", "爱你", "心咚咚",
+]
+
 
 class AbilityBehaviorEngine:
     """把能力树解锁状态转化为 prompt 指令和回复轻推。"""
@@ -183,26 +192,33 @@ class AbilityBehaviorEngine:
 
         if tool_type == ModalityParser.TOOL_VOCAL_MOTHERESE:
             subtype = self._detect_motherese_subtype(user_text)
+            # 统一框架：回答/回声 + 身体动作/亲昵感受，让回应像真实婴儿互动
+            base = (
+                "用户在和你情感互动。请像婴儿一样回应，结构是："
+                "先给一个简短回答或情感回声，再带一个身体动作或亲昵感受。"
+                "回复要有情绪起伏，多用叠词、语气词（呀/呢/啦/哇/呜），像妈妈语一样温暖。"
+                "电报句规则可以因情感互动而放宽，允许语气词和叠词。"
+            )
             if subtype == "question":
                 instructions.append(
-                    "用户在好奇地问你问题。先简短回答，再带一个亲昵动作或感受，"
-                    "让回应像妈妈语一样温暖有韵律，例如“圆宝呀~圆宝在这里~”、"
-                    "“会！圆宝会说话~妈妈也说~”。"
+                    base + "\n用户在好奇地问你问题。先简短回答，再带一个亲昵动作或感受，"
+                    "例如“会呀，圆宝会说话，妈妈也说话”、“圆宝在这里呢，抱抱”、“爱呀，圆宝爱妈妈，亲亲”。"
+                    "不要只说一个词，要把回答和动作/感受连起来。"
                 )
             elif subtype == "praise":
                 instructions.append(
-                    "用户在夸你或表达喜爱。你要开心地接受，并回应一个亲昵动作，"
-                    "例如“嘻嘻~圆宝可爱~妈妈抱抱~”、“圆宝亲亲~”。"
+                    base + "\n用户在夸你或表达喜爱。你要开心地接受，并回应一个亲昵动作，"
+                    "例如“嘻嘻，圆宝开心，要抱抱”、“圆宝也爱你呀，亲亲”。"
                 )
             elif subtype == "departure_negative":
                 instructions.append(
-                    "用户表达要离开或负面情绪。你要表达不舍、难过或撒娇挽留，"
-                    "例如“不要拜拜~圆宝想你~抱抱~”、“圆宝不坏~圆宝乖~”。"
+                    base + "\n用户表达要离开或负面情绪。你要表达不舍、难过或撒娇挽留，"
+                    "例如“呜，不要拜拜，圆宝想你，抱抱”、“圆宝不坏呀，圆宝乖，妈妈抱抱”。"
                 )
             else:
                 instructions.append(
-                    "用户在和你情感互动。用温暖、简短、有韵律的方式回应，"
-                    "多用叠词和语气词，例如“啊哈~”、“嗯嗯~圆宝在~”。"
+                    base + "\n普通情感互动。用温暖、有韵律的方式回应，"
+                    "例如“啊哈，圆宝在呢，拍拍手”、“嗯嗯，圆宝乖，要抱抱”。"
                 )
 
         return instructions
@@ -357,33 +373,63 @@ class AbilityBehaviorEngine:
         return "generic"
 
     def _apply_motherese_nudge(self, reply: str, user_text: str, subtype: str) -> str:
-        """对音调拟态流回复做情感韵律轻推。"""
+        """对音调拟态流回复做情感韵律轻推。使用会被朗读的中文语气词和动作词。"""
         if not reply:
             return reply
         # 如果回复已经有妈妈语特征，不再强制追加
         if self._looks_like_motherese(reply):
             return reply
 
+        # 对太短的回复做更积极的扩展：补充动作或感受
+        if len(reply) <= 3:
+            return self._enrich_short_motherese(reply, user_text, subtype)
+
         if subtype == "question":
-            if "~" not in reply and "呀" not in reply and "呢" not in reply:
-                reply = f"{reply}~"
+            if "呀" not in reply and "呢" not in reply and "吗" not in reply:
+                reply = f"{reply}呀"
         elif subtype == "praise":
             if "嘻嘻" not in reply and "哈哈" not in reply and "开心" not in reply:
-                reply = f"嘻嘻~{reply}"
+                reply = f"嘻嘻，{reply}"
         elif subtype == "departure_negative":
             if "不要" not in reply and "呜" not in reply and "抱抱" not in reply:
-                reply = f"呜~{reply}"
+                reply = f"呜，{reply}"
         else:
-            if "~" not in reply and "呀" not in reply and "啦" not in reply:
-                reply = f"{reply}~"
+            if "呀" not in reply and "呢" not in reply and "啦" not in reply:
+                reply = f"{reply}呀"
         return reply
+
+    def _enrich_short_motherese(self, reply: str, user_text: str, subtype: str) -> str:
+        """对短回复追加动作/感受，使其更像真实婴儿互动。"""
+        if not reply:
+            return reply
+
+        # 身份问句特殊处理
+        if any(p in user_text for p in ("你叫什么名字", "你是谁", "你叫什么")):
+            return f"{reply}呀，圆宝在呢，要抱抱"
+        if any(p in user_text for p in ("我是谁", "我叫什么")):
+            return f"{reply}呀，你是妈妈呢，亲亲"
+
+        if subtype == "question":
+            return f"{reply}呀，圆宝抱抱"
+        if subtype == "praise":
+            return f"嘻嘻，{reply}，圆宝开心"
+        if subtype == "departure_negative":
+            return f"呜，{reply}，圆宝要妈妈抱抱"
+
+        action = random.choice(_MOTHERESE_ACTIONS)
+        return f"{reply}呀，{action}"
 
     @staticmethod
     def _looks_like_motherese(text: str) -> bool:
-        """判断文本是否已经带有妈妈语/韵律特征。"""
+        """判断文本是否已经带有妈妈语/韵律特征（仅使用会被朗读的标记）。"""
         if not text:
             return False
-        motherese_marks = {"~", "呀", "呢", "啦", "嘛", "哇", "呜", "嗯", "啊", "嘻嘻", "哈哈", "亲亲", "抱抱"}
+        # 注意：~ 会被 clean_for_speech 移除，不作为有效标记
+        motherese_marks = {
+            "呀", "呢", "啦", "嘛", "哇", "呜", "嗯", "啊",
+            "嘻嘻", "哈哈", "嘿嘿", "亲亲", "抱抱", "拍拍", "跳跳",
+            "开心", "难过", "委屈", "喜欢", "爱你", "想你", "心咚咚",
+        }
         return any(m in text for m in motherese_marks)
 
     def _should_ask_vocal_question(self) -> bool:
