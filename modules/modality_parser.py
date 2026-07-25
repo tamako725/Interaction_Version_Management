@@ -75,8 +75,9 @@ class ModalityParser:
    - 例如："叫爸爸"、"说你好"、"跟我学"、"念一下"
 3. tool_ambient_eavesdropping（隐性旁听流）：不是对圆宝说话，成人对话、环境旁白
    - 例如："明天开会记得带资料"、"今天天气真好"、"他说今天不来了"
-4. tool_joint_attention（共同注意流）：指物、引导注意力、看/这是/那是什么
-   - 例如："看，这是小狗"、"那是什么？"、"看飞机"
+4. tool_joint_attention（共同注意流）：用户通过指向、展示或引导圆宝的注意力来共同关注某物；输入里必须包含“看/这是/那是/这个/那个/指”等指向词或引导词。
+   - 例如："看，这是小狗"、"看，那是什么？"、"看飞机"、"指那边"
+   - 注意：单纯的疑问句如"你叫什么名字？"、"你会说话吗？"、"那你会唱歌吗？"不属于共同注意流。
 
 请输出JSON格式：
 {{"tool_type": "工具类型", "confidence": 0-1, "is_eavesdropping": true/false}}
@@ -117,8 +118,8 @@ class ModalityParser:
         command_words = ["叫", "说", "读", "跟", "学", "重复", "念", "唱", "背"]
         has_command = any(word in text for word in command_words)
 
-        joint_words = ["看", "这是", "那是什么", "在哪里", "指", "那个", "这个"]
-        has_joint = any(word in text for word in joint_words)
+        pointing_words = ["看", "这是", "那是", "这个", "那个", "指"]
+        has_joint = any(word in text for word in pointing_words)
 
         emotion_words = ["累", "开心", "难过", "生气", "害怕", "困", "高兴", "伤心",
                          "好累", "真棒", "好笨", "烦", "乖乖", "乖"]
