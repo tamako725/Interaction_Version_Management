@@ -22,7 +22,13 @@
   "tts": {
     "provider": "edge_tts",
     "voice": "zh-CN-XiaoyiNeural",
-    "sample_rate": 24000
+    "sample_rate": 24000,
+    "onomatotts": {
+      "asset_dirs": [
+        "/home/ubuntu/codes/onomatotts/outputs/generated_doubao/short_long"
+      ],
+      "repo_path": "/home/ubuntu/codes/onomatotts"
+    }
   },
   "asr": {
     "provider": "google",

@@ -94,8 +94,6 @@ class EdgeTTSProvider(TTSProviderBase):
 def create_tts_provider(config: Any) -> TTSProviderBase:
     """
     工厂函数，根据配置创建 TTS Provider。
-
-    目前只支持 edge_tts；后续接入 onomatotts 后会扩展。
     """
     provider_name = config.get("tts.provider", "edge_tts")
 
@@ -105,9 +103,19 @@ def create_tts_provider(config: Any) -> TTSProviderBase:
             return provider
         raise RuntimeError(f"TTS provider '{provider_name}' 不可用（缺少依赖）")
 
-    # 未来扩展：
-    # elif provider_name == "onomatotts":
-    #     from modules.onomatotts_provider import OnomatottsProvider
-    #     return OnomatottsProvider(config)
+    if provider_name == "onomatotts":
+        try:
+            from modules.onomatotts_provider import OnomatottsProvider
+            provider = OnomatottsProvider(config)
+            if provider.is_available():
+                return provider
+            # onomatotts 不可用时，自动降级到 edge_tts
+            print("[create_tts_provider] onomatotts 不可用，降级到 edge_tts")
+        except Exception as e:
+            print(f"[create_tts_provider] onomatotts 加载失败: {e}，降级到 edge_tts")
 
-    raise ValueError(f"未知的 TTS provider: {provider_name}")
+    # 默认降级到 edge_tts
+    provider = EdgeTTSProvider(config)
+    if provider.is_available():
+        return provider
+    raise RuntimeError(f"TTS provider 全部不可用")
