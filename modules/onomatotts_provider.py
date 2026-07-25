@@ -37,6 +37,18 @@ class OnomatottsProvider(TTSProviderBase):
         self._config = config
         self._sample_rate = int(config.get("tts.sample_rate", 24000))
 
+        # 实时合成器（可选）
+        self._realtime_synthesizer: Optional[Any] = None
+        if config.get("onomatotts.realtime.enabled", False):
+            try:
+                from modules.onomatotts_realtime import OnomatottsRealtimeSynthesizer
+                backend = config.get("onomatotts.realtime.backend", "mock")
+                self._realtime_synthesizer = OnomatottsRealtimeSynthesizer(config, backend=backend)
+                if self._realtime_synthesizer.is_available():
+                    print(f"[OnomatottsProvider] 实时合成器已启用 (backend={backend})")
+            except Exception as e:
+                print(f"[OnomatottsProvider] 实时合成器加载失败: {e}")
+
         # 资产库
         asset_dirs_raw = config.get("onomatotts.asset_dirs", [])
         asset_dirs = []
@@ -77,7 +89,7 @@ class OnomatottsProvider(TTSProviderBase):
 
     async def synthesize(self, text: str, voice_params: Dict[str, Any]) -> Tuple[bytes, int]:
         """
-        合成音频。优先离线资产，未命中降级 edge_tts。
+        合成音频。优先离线资产，未命中实时合成，仍失败降级 edge_tts。
         """
         # 1. 尝试离线资产
         asset_path = self._find_asset(text, voice_params)
@@ -86,13 +98,26 @@ class OnomatottsProvider(TTSProviderBase):
             print(f"[OnomatottsProvider] 离线资产命中: {asset_path.name}")
             return audio_bytes, self._sample_rate
 
-        # 2. 降级到 edge_tts
+        # 2. 尝试实时合成
+        if self._realtime_synthesizer and self._realtime_synthesizer.is_available():
+            try:
+                audio_bytes, meta = await self._realtime_synthesizer.synthesize_from_context(
+                    context=text,
+                    emotion_bias=voice_params.get("emotion_bias", 0.5),
+                    stage=voice_params.get("stage", 1),
+                )
+                print(f"[OnomatottsProvider] 实时合成: emotion={meta.get('emotion')}, carrier={meta.get('carrier')}")
+                return audio_bytes, self._sample_rate
+            except Exception as e:
+                print(f"[OnomatottsProvider] 实时合成失败: {e}，降级到 edge_tts")
+
+        # 3. 降级到 edge_tts
         if self._fallback_provider:
-            print(f"[OnomatottsProvider] 未命中离线资产，降级到 edge_tts")
+            print(f"[OnomatottsProvider] 降级到 edge_tts")
             return await self._fallback_provider.synthesize(text, voice_params)
 
-        # 3. 完全没有可用 provider
-        raise RuntimeError("OnomatottsProvider: 离线资产不可用，且 edge_tts fallback 也不可用")
+        # 4. 完全没有可用 provider
+        raise RuntimeError("OnomatottsProvider: 离线资产不可用，实时合成失败，edge_tts fallback 也不可用")
 
     def _find_asset(self, text: str, voice_params: Dict[str, Any]) -> Optional[Path]:
         """根据 voice_params 找到最佳匹配资产"""

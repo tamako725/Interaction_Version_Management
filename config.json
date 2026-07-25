@@ -27,7 +27,12 @@
       "asset_dirs": [
         "/home/ubuntu/codes/onomatotts/outputs/generated_doubao/short_long"
       ],
-      "repo_path": "/home/ubuntu/codes/onomatotts"
+      "repo_path": "/home/ubuntu/codes/onomatotts",
+      "realtime": {
+        "enabled": false,
+        "backend": "mock",
+        "config_path": "/home/ubuntu/codes/onomatotts/config.yaml"
+      }
     }
   },
   "asr": {
