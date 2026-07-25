@@ -81,8 +81,19 @@
       "tool_joint_attention": {
         "description": "共同注意流（看/这是/那是什么/指物）",
         "allocation": {"affection": 0.3, "comprehension": 0.4, "expression": 0.1, "memory": 0.2}
+      },
+      "tool_singing": {
+        "description": "唱歌互动流（听/跟唱/创编）",
+        "allocation": {"affection": 0.3, "comprehension": 0.1, "expression": 0.5, "memory": 0.1}
       }
     }
+  },
+  "singing": {
+    "enabled": true,
+    "ignore_gating": false,
+    "provider": "legacy",
+    "library_dir": "/home/ubuntu/codes/onomatopoeia-singing/library",
+    "onomatopoeia_singing_root": "/home/ubuntu/codes/onomatopoeia-singing"
   },
   "memory": {
     "provider": "local",

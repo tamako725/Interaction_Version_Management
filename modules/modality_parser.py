@@ -20,6 +20,7 @@ class ModalityParser:
     TOOL_EXPLICIT_TEACHING = "tool_explicit_teaching"
     TOOL_AMBIENT_EAVESDROPPING = "tool_ambient_eavesdropping"
     TOOL_JOINT_ATTENTION = "tool_joint_attention"
+    TOOL_SINGING_REQUEST = "tool_singing_request"
 
     def __init__(self, config: Dict[str, Any]):
         self.config = config
@@ -64,13 +65,13 @@ class ModalityParser:
         if not self._available or not self._llm_api_key:
             raise RuntimeError("LLM 不可用")
 
-        prompt = f"""你是一个交互模式分析专家，负责分析用户与AI婴儿"圆宝"的对话，判断用户的沟通意图。
+        prompt = f'''你是一个交互模式分析专家，负责分析用户与AI婴儿”圆宝”的对话，判断用户的沟通意图。
 
 圆宝的称呼：圆宝、元宝、宝宝、宝贝、小宝贝
 
-四种交互类型定义：
+五种交互类型定义：
 1. tool_vocal_motherese（音调拟态流）：妈妈语、语气词、情感逗弄、共情表达
-   - 例如："啊~ 小宝贝真乖~"、"元宝真棒"、"我好累呀"
+   - 例如：”啊~ 小宝贝真乖~”、”元宝真棒”、”我好累呀”
 2. tool_explicit_teaching（显性教学流）：明确教导、指令、跟读，要求圆宝重复或模仿某个词
    - 例如：”叫爸爸”、”说你好”、”跟我学”、”念一下”、”圆宝说苹果”
    - 注意：普通疑问句如”你叫什么名字？”、”你会做什么？”不是教学，应归类为 tool_vocal_motherese。
@@ -79,11 +80,13 @@ class ModalityParser:
 4. tool_joint_attention（共同注意流）：用户通过指向、展示或引导圆宝的注意力来共同关注某物；输入里必须包含”看/这是/那是/这个/那个/指”等指向词或引导词。
    - 例如：”看，这是小狗”、”看，那是什么？”、”看飞机”、”指那边”
    - 注意：单纯的疑问句如”你叫什么名字？”、”你会说话吗？”、”那你会唱歌吗？”不属于共同注意流。
+5. tool_singing_request（唱歌请求）：用户要求圆宝唱歌、播放歌曲、跟唱、学唱歌等。
+   - 例如：”圆宝唱首歌”、”唱个小星星”、”唱个歌吧”、”放音乐”、”跟姐姐唱”
 
 请输出JSON格式：
-{{"tool_type": "工具类型", "confidence": 0-1, "is_eavesdropping": true/false}}
+{{“tool_type”: “工具类型”, “confidence”: 0-1, “is_eavesdropping”: true/false}}
 
-用户输入：{text}"""
+用户输入：{text}'''
 
         response = self._dashscope.Generation.call(
             api_key=self._llm_api_key,
@@ -117,6 +120,10 @@ class ModalityParser:
         has_adult_topic = any(topic in text for topic in adult_topics)
 
         command_words = ["叫", "说", "读", "跟", "学", "重复", "念", "唱", "背"]
+
+        singing_words = ["唱", "歌", "音乐", "放音乐", "歌曲", "小星星", "生日快乐",
+                         "跟着唱", "跟唱", "一起唱", "学唱歌", "哼唱", "哼哼"]
+        has_singing = any(word in text for word in singing_words)
         has_command = any(word in text for word in command_words)
 
         pointing_words = ["看", "这是", "那是", "这个", "那个", "指"]
@@ -134,6 +141,15 @@ class ModalityParser:
 
         question_words = ["吗", "呢", "吧", "什么", "谁", "怎么", "为什么", "哪里", "哪儿", "多少", "几"]
         has_question = any(word in text for word in question_words)
+
+        # 唱歌请求优先级最高
+        if has_singing and not has_adult_topic:
+            return {
+                "tool_type": self.TOOL_SINGING_REQUEST,
+                "confidence": 0.9,
+                "is_eavesdropping": False,
+                "weights": self._get_weights(self.TOOL_SINGING_REQUEST),
+            }
 
         # 共同注意优先级最高
         if has_joint and not has_adult_topic:
@@ -243,6 +259,7 @@ class ModalityParser:
             self.TOOL_EXPLICIT_TEACHING: "显性教学流",
             self.TOOL_AMBIENT_EAVESDROPPING: "隐性旁听流",
             self.TOOL_JOINT_ATTENTION: "共同注意流",
+            self.TOOL_SINGING_REQUEST: "唱歌请求",
         }
         return names.get(tool_type, "未知")
 

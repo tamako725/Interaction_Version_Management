@@ -37,6 +37,8 @@ class AbilityTree:
          "requirements": {"affection": 2, "expression": 1}},
         {"id": "gaze_following", "name": "目光跟随", "stage": 1,
          "requirements": {"comprehension": 2}},
+        {"id": "melodic_listening", "name": "音乐感知", "stage": 1,
+         "requirements": {"affection": 1}},
         {"id": "explicit_echo", "name": "显性仿说", "stage": 2,
          "requirements": {"comprehension": 2, "expression": 2}},
         {"id": "first_words", "name": "首批词汇", "stage": 2,
@@ -45,6 +47,8 @@ class AbilityTree:
          "requirements": {"affection": 2, "comprehension": 3}},
         {"id": "protodeclarative_pointing", "name": "陈述性指物", "stage": 2,
          "requirements": {"expression": 3}},
+        {"id": "humming_response", "name": "哼唱回应", "stage": 2,
+         "requirements": {"affection": 2, "expression": 2}},
         {"id": "symbolic_play", "name": "象征性游戏", "stage": 3,
          "requirements": {"comprehension": 3, "memory": 3}},
         {"id": "telegraphic_speech", "name": "电报句", "stage": 3,
@@ -55,10 +59,14 @@ class AbilityTree:
          "requirements": {"comprehension": 4, "expression": 4}},
         {"id": "narrative_telling", "name": "叙事表达", "stage": 3,
          "requirements": {"expression": 4, "memory": 4}},
+        {"id": "song_echoing", "name": "拟声跟唱", "stage": 3,
+         "requirements": {"expression": 3, "affection": 2}},
         {"id": "theory_of_mind", "name": "心理理论", "stage": 3,
          "requirements": {"affection": 4, "comprehension": 4}},
         {"id": "metaphor_abstraction", "name": "隐喻抽象", "stage": 3,
          "requirements": {"comprehension": 5, "memory": 5}},
+        {"id": "lyric_composition", "name": "拟声创编", "stage": 3,
+         "requirements": {"expression": 4, "memory": 3}},
     ]
 
     def __init__(self, xp_system):
