@@ -16,6 +16,7 @@ from typing import Dict, Any, Optional, Tuple
 from modules.song_library import SongLibrary
 from modules.singing_capability import SingingCapability
 from modules.singing.hum_synthesizer import HumSynthesizer
+from modules.singing.follow_singer import FollowSinger
 
 
 class SingingEngine:
@@ -39,6 +40,20 @@ class SingingEngine:
         except Exception as e:
             print(f"[SingingEngine] 哼唱合成器初始化失败: {e}")
             self._hum_synth = None
+
+        # 简化版实时跟唱器（Stage 3+）
+        try:
+            self._follow_singer = FollowSinger(config)
+        except Exception as e:
+            print(f"[SingingEngine] 跟唱器初始化失败: {e}")
+            self._follow_singer = None
+
+    def follow(self, user_text: str, voice_params: Dict[str, Any]) -> Tuple[Optional[np.ndarray], int]:
+        """实时跟唱：录音 N 秒并生成圆宝跟唱。"""
+        if self._follow_singer is None:
+            print("[SingingEngine] 跟唱器不可用，降级到哼唱")
+            return self._hum(float(voice_params.get("emotion_bias", 0.5)))
+        return self._follow_singer.record_and_mimic()
 
     def sing(
         self,

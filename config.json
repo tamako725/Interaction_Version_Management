@@ -93,7 +93,14 @@
     "ignore_gating": false,
     "provider": "legacy",
     "library_dir": "/home/ubuntu/codes/onomatopoeia-singing/library",
-    "onomatopoeia_singing_root": "/home/ubuntu/codes/onomatopoeia-singing"
+    "onomatopoeia_singing_root": "/home/ubuntu/codes/onomatopoeia-singing",
+    "follow_singer": {
+      "enabled": true,
+      "duration_sec": 5.0,
+      "samplerate": 22050,
+      "blocksize": 1024,
+      "output_dir": "/tmp/engine_v2_follow_singer"
+    }
   },
   "memory": {
     "provider": "local",

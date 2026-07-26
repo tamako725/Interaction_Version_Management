@@ -508,6 +508,10 @@ class TurnBasedEngine(ConversationEngine):
 
     def _handle_singing_request(self, user_text: str) -> str:
         """处理唱歌请求：调用 SingingEngine 生成并播放音频，返回文字回应。"""
+        # 区分"跟我唱"和"唱首歌"
+        if self._is_follow_singing_request(user_text):
+            return self._handle_follow_singing_request(user_text)
+
         try:
             audio_np, sr = self.singing_engine.sing(user_text, self.voice_params)
             if audio_np is not None and len(audio_np) > 0:
@@ -536,6 +540,42 @@ class TurnBasedEngine(ConversationEngine):
             4: "圆宝自己编歌啦。",
         }
         return replies.get(singing_stage, "圆宝唱歌给你听。")
+
+    def _is_follow_singing_request(self, user_text: str) -> bool:
+        """判断是否是实时跟唱请求。"""
+        text = user_text.strip().lower()
+        follow_patterns = [
+            "跟我唱", "跟着我唱", "一起唱", "圆宝跟我唱", "圆宝跟着我唱",
+            "你唱我唱", "我唱你跟", "跟我一起唱",
+        ]
+        return any(p in text for p in follow_patterns)
+
+    def _handle_follow_singing_request(self, user_text: str) -> str:
+        """处理实时跟唱请求：录音 5 秒并播放圆宝跟唱。"""
+        singing_stage = self.singing_capability.get_stage()
+        if singing_stage < 3:
+            print(f"[TurnBasedEngine] 阶段 {singing_stage} 未解锁跟唱，降级为普通唱歌")
+            return self._handle_singing_request("圆宝唱首歌")
+
+        print("🎤 进入跟唱模式：请唱一句，圆宝 5 秒后跟你唱")
+        try:
+            audio_np, sr = self.singing_engine.follow(user_text, self.voice_params)
+            if audio_np is not None and len(audio_np) > 0:
+                info = play_numpy_audio(
+                    audio_np,
+                    sample_rate=sr,
+                    fallback_dir=tempfile.gettempdir(),
+                    save_always=False,
+                )
+                if info["played"]:
+                    print(f"[TurnBasedEngine] 已播放跟唱 ({info['duration_ms']} ms)")
+                else:
+                    print(f"[TurnBasedEngine] 跟唱播放失败: {info.get('play_error')}，已落盘: {info.get('saved_path')}")
+            else:
+                print("[TurnBasedEngine] 跟唱引擎未返回音频")
+        except Exception as e:
+            print(f"[TurnBasedEngine] 跟唱处理异常: {e}")
+        return "圆宝跟你唱。"
 
     def _is_valid_emergence(self, text: str) -> bool:
         """
