@@ -1,21 +1,21 @@
 # -*- coding: utf-8 -*-
 """
-Onomatotts TTS Provider（Phase 5.2）
+Onomatotts TTS Provider（Phase 5.2 + LLM 情绪检测升级）
 
 实现 TTSProviderBase：
 1. 优先播放本地离线资产（低延迟）
-2. 未命中则降级到 edge_tts（不阻塞对话）
+2. 用 onomatotts 的 generate_carrier() 做 LLM 情绪检测（包含离线 fallback）
+3. 未命中则降级到 edge_tts（不阻塞对话）
 """
 
+import os
 import sys
-import tempfile
 import asyncio
 from pathlib import Path
 from typing import Dict, Any, Tuple, Optional, List
 
 from modules.tts_provider import TTSProviderBase
 from modules.onomatotts_asset_store import OnomatottsAssetStore
-from modules.emotion_to_onomatotts import map_to_onomatotts_emotions, pick_best_emotion
 
 # 尝试导入 fallback provider
 try:
@@ -24,40 +24,63 @@ try:
 except ImportError:
     EDGE_TTS_PROVIDER_CLASS = None
 
+# onomatotts 路径
+ONOMATOTTS_ROOT = Path("/home/ubuntu/codes/onomatotts")
+if str(ONOMATOTTS_ROOT) not in sys.path:
+    sys.path.insert(0, str(ONOMATOTTS_ROOT))
+
+# onomatotts 内部组件（用于情绪检测 + 实时合成）
+_emotion_map = None
+_generate_carrier = None
+_llm_key_injected = False
+
+
+def _inject_llm_key(config: Any) -> None:
+    """把 config 里的 llm.api_key 注入环境变量，供 onomatotts LLMClient 自动发现。"""
+    global _llm_key_injected
+    if _llm_key_injected:
+        return
+    key = config.get("llm.api_key", "")
+    if key:
+        os.environ["DASHSCOPE_API_KEY"] = key
+        os.environ["LLM_API_KEY"] = key
+        print(f"[OnomatottsProvider] LLM API Key 已注入 (provider=qwen)")
+    _llm_key_injected = True
+
+
+def _get_onomatotts_components(config: Any):
+    """延迟加载 onomatotts 组件，按需初始化。"""
+    global _emotion_map, _generate_carrier
+    _inject_llm_key(config)
+    if _emotion_map is None:
+        from voice_skill.emotion_map import EmotionMap
+        _emotion_map = EmotionMap()
+    if _generate_carrier is None:
+        from voice_skill.llm_carrier import generate_carrier
+        _generate_carrier = generate_carrier
+    return _emotion_map, _generate_carrier
+
 
 class OnomatottsProvider(TTSProviderBase):
     """
     Onomatotts TTS Provider：
-    - 优先从本地离线资产播放
-    - 未命中时通过 edge_tts fallback
-    - 暂不启用实时合成（Phase 5.3）
+    - 优先从本地离线资产播放（低延迟）
+    - 用 onomatotts LLM generate_carrier() 检测情绪（包含离线 fallback）
+    - 未命中时降级到 edge_tts
     """
 
     def __init__(self, config: Any):
         self._config = config
         self._sample_rate = int(config.get("tts.sample_rate", 24000))
 
-        # 实时合成器（可选）
-        self._realtime_synthesizer: Optional[Any] = None
-        if config.get("onomatotts.realtime.enabled", False):
-            try:
-                from modules.onomatotts_realtime import OnomatottsRealtimeSynthesizer
-                backend = config.get("onomatotts.realtime.backend", "mock")
-                self._realtime_synthesizer = OnomatottsRealtimeSynthesizer(config, backend=backend)
-                if self._realtime_synthesizer.is_available():
-                    print(f"[OnomatottsProvider] 实时合成器已启用 (backend={backend})")
-            except Exception as e:
-                print(f"[OnomatottsProvider] 实时合成器加载失败: {e}")
-
         # 资产库
-        asset_dirs_raw = config.get("onomatotts.asset_dirs", [])
+        asset_dirs_raw = config.get("tts.onomatotts.asset_dirs", [])
         asset_dirs = []
         for d in asset_dirs_raw:
             p = Path(d) if isinstance(d, str) else d
             if not p.is_absolute():
-                # 相对路径基于 onomatotts 仓库根目录
-                root = config.get("onomatotts.repo_path", "/home/ubuntu/codes/onomatotts")
-                p = Path(root) / p
+                root = config.get("tts.onomatotts.repo_path", "/home/ubuntu/codes/onomatotts")
+                p = Path(root) / d
             asset_dirs.append(p)
 
         self._asset_store: Optional[OnomatottsAssetStore] = None
@@ -89,59 +112,94 @@ class OnomatottsProvider(TTSProviderBase):
 
     async def synthesize(self, text: str, voice_params: Dict[str, Any]) -> Tuple[bytes, int]:
         """
-        合成音频。优先离线资产，未命中实时合成，仍失败降级 edge_tts。
+        合成音频。
+        流程：generate_carrier(情绪检测) → 离线资产命中 → 实时合成 → edge_tts 兜底
         """
-        # 1. 尝试离线资产
-        asset_path = self._find_asset(text, voice_params)
+        # 1. 用 onomatotts generate_carrier() 检测情绪
+        emotion_map, generate_carrier_fn = _get_onomatotts_components(self._config)
+        known_emotions = emotion_map.known_emotions()
+        decision = generate_carrier_fn(text, known_emotions)
+        emotion = decision.get("emotion", "Calmness")
+        variant = int(decision.get("variant", 0))
+        carrier = decision.get("carrier", "")
+        source = decision.get("source", "unknown")
+        print(f"[OnomatottsProvider] 情绪检测: {emotion} (v{variant}) source={source} carrier={carrier!r}")
+
+        # 2. 尝试离线资产（用检测到的 emotion + variant）
+        # --llm-only 时跳过，直接走实时合成
+        asset_path = None
+        if not voice_params.get("_llm_only", False):
+            asset_path = self._find_asset_from_emotion(emotion, variant)
         if asset_path and asset_path.exists():
             audio_bytes = asset_path.read_bytes()
             print(f"[OnomatottsProvider] 离线资产命中: {asset_path.name}")
             return audio_bytes, self._sample_rate
 
-        # 2. 尝试实时合成
-        if self._realtime_synthesizer and self._realtime_synthesizer.is_available():
-            try:
-                audio_bytes, meta = await self._realtime_synthesizer.synthesize_from_context(
-                    context=text,
-                    emotion_bias=voice_params.get("emotion_bias", 0.5),
-                    stage=voice_params.get("stage", 1),
-                )
-                print(f"[OnomatottsProvider] 实时合成: emotion={meta.get('emotion')}, carrier={meta.get('carrier')}")
-                return audio_bytes, self._sample_rate
-            except Exception as e:
-                print(f"[OnomatottsProvider] 实时合成失败: {e}，降级到 edge_tts")
+        # 3. 实时合成（调用 onomatotts Synthesizer → Doubao TTS）
+        try:
+            audio_bytes, meta = await self._synthesize_realtime(emotion, carrier, variant)
+            print(f"[OnomatottsProvider] 实时合成: emotion={emotion}, carrier={carrier!r}")
+            return audio_bytes, self._sample_rate
+        except Exception as e:
+            print(f"[OnomatottsProvider] 实时合成失败: {e}，降级到 edge_tts")
 
-        # 3. 降级到 edge_tts
+        # 4. 降级到 edge_tts
         if self._fallback_provider:
             print(f"[OnomatottsProvider] 降级到 edge_tts")
             return await self._fallback_provider.synthesize(text, voice_params)
 
-        # 4. 完全没有可用 provider
+        # 5. 完全没有可用 provider
         raise RuntimeError("OnomatottsProvider: 离线资产不可用，实时合成失败，edge_tts fallback 也不可用")
 
-    def _find_asset(self, text: str, voice_params: Dict[str, Any]) -> Optional[Path]:
-        """根据 voice_params 找到最佳匹配资产"""
+    def _find_asset_from_emotion(self, emotion: str, variant: int = 0) -> Optional[Path]:
+        """根据检测到的情绪和变体直接查离线资产。"""
         if not self._asset_store:
             return None
-
-        emotion_bias = float(voice_params.get("emotion_bias", 0.5))
-        stage = int(voice_params.get("stage", 1))
-        modality = voice_params.get("modality", "")
-
-        # 候选情绪列表（已过滤为库中有的情绪）
-        candidates = map_to_onomatotts_emotions(
-            emotion_bias=emotion_bias,
-            stage=stage,
-            modality=modality,
-            user_text=text,
-            available_emotions=self._asset_store.list_emotions(),
-        )
-
-        emotion, variant, path = pick_best_emotion(candidates, self._asset_store, variant=0)
-        return path
+        # 优先用指定 variant，再尝试其他 variant
+        for v in [variant, 0, 1, 2]:
+            path = self._asset_store.get(emotion, v)
+            if path:
+                return path
+        return None
 
     def list_available_emotions(self) -> List[str]:
         """返回已索引的情绪列表"""
         if not self._asset_store:
             return []
         return self._asset_store.list_emotions()
+
+    async def _synthesize_realtime(
+        self, emotion: str, carrier: str, variant: int
+    ) -> Tuple[bytes, int]:
+        """用 onomatotts Synthesizer 实时合成音频（走 Doubao TTS API）。"""
+        from dotenv import load_dotenv
+        from voice_skill.config import Config, SynthesisConfig, OutputConfig, PipelineConfig
+        from voice_skill.synthesizer import Synthesizer
+        from voice_skill.emotion_map import EmotionMap
+
+        # 加载 onomatotts 的 .env（包含 DOUBAO_API_KEY）
+        load_dotenv(ONOMATOTTS_ROOT / ".env", override=False)
+
+        # Doubao TTS API Key（优先读 .env 环境变量）
+        api_key = os.environ.get("DOUBAO_API_KEY") or os.environ.get("DOUBAO_ACCESS_KEY")
+        backend = "http" if api_key else "mock"
+        if backend == "mock":
+            print("[OnomatottsProvider] Doubao API Key 未配置，使用 mock 后端")
+
+        cfg = Config(
+            synthesis=SynthesisConfig(
+                speaker=self._config.get("tts.onomatotts.speaker", "zh_female_vv_uranus_bigtts"),
+                resource_id="seed-tts-2.0",
+                sample_rate=self._sample_rate,
+            ),
+            emotions={},
+            output=OutputConfig(),
+            pipeline=PipelineConfig(default_backend=backend),
+        )
+        emotion_map = EmotionMap()
+        synth = Synthesizer(cfg, emotion_map, backend=backend)
+
+        # carrier 为空时用 emotion_map 默认 carrier
+        tts_text = carrier if carrier else emotion_map.tokens(emotion)[variant]
+        audio, meta = synth.synthesize(emotion=emotion, text=tts_text, variant=variant)
+        return audio, self._sample_rate

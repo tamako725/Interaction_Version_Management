@@ -20,7 +20,7 @@
     "stream": false
   },
   "tts": {
-    "provider": "edge_tts",
+    "provider": "onomatotts",
     "voice": "zh-CN-XiaoyiNeural",
     "sample_rate": 24000,
     "onomatotts": {

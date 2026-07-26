@@ -112,12 +112,19 @@ def map_to_onomatotts_emotions(
             seen.add(emotion)
             candidates.append(emotion)
 
-    # 1. 阶段情绪（最优先）
+    # 1. 关键词兜底（最高优先，用户说了什么词就触发对应情绪）
+    if user_text:
+        for keyword, emotion in KEYWORD_EMOTION_MAP.items():
+            if keyword in user_text:
+                add_unique(emotion)
+                break  # 只取第一个匹配
+
+    # 2. 阶段情绪
     stage_key = min(stage, max(STAGE_MAP.keys()))
     for e in STAGE_MAP[stage_key]:
         add_unique(e)
 
-    # 2. 情感倾向情绪
+    # 3. 情感倾向情绪
     if emotion_bias > 0.6:
         for e in EMOTION_BIAS_MAP["affection_dominant"]:
             add_unique(e)
@@ -128,17 +135,10 @@ def map_to_onomatotts_emotions(
         for e in EMOTION_BIAS_MAP["balanced"]:
             add_unique(e)
 
-    # 3. 模态情绪
+    # 4. 模态情绪
     if modality and modality in MODALITY_MAP:
         for e in MODALITY_MAP[modality]:
             add_unique(e)
-
-    # 4. 关键词兜底
-    if user_text:
-        for keyword, emotion in KEYWORD_EMOTION_MAP.items():
-            if keyword in user_text:
-                add_unique(emotion)
-                break  # 只取第一个匹配
 
     # 5. 用 available_emotions 过滤（只返回库中有的情绪）
     if available_emotions is not None:

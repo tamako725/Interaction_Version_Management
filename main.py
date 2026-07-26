@@ -69,6 +69,11 @@ def parse_args():
         action="store_true",
         help="启用自发性涌现调度器（默认关闭）"
     )
+    parser.add_argument(
+        "--llm-only",
+        action="store_true",
+        help="跳过离线资产，强制使用 LLM 实时合成（测试用）"
+    )
     return parser.parse_args()
 
 
@@ -107,6 +112,7 @@ def main():
         voice_input_provider=args.voice_provider,
         fast_growth=args.fast_growth,
         enable_emergence=args.emergence,
+        llm_only=args.llm_only,
     )
 
     if args.reset_xp:

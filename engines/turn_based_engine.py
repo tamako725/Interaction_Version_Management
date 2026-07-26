@@ -77,6 +77,7 @@ class TurnBasedEngine(ConversationEngine):
         voice_input_provider: str = "google",
         fast_growth: bool = False,
         enable_emergence: bool = False,
+        llm_only: bool = False,
     ):
         super().__init__(config)
         self.system_prompt: str = ""
@@ -96,6 +97,7 @@ class TurnBasedEngine(ConversationEngine):
         self._llm_temperature = float(self.config.get("llm.temperature", 0.7))
         self._llm_max_tokens = int(self.config.get("llm.max_tokens", 1024))
         self._voice_input: VoiceInputBase = create_voice_input(voice_input_provider)
+        self._llm_only = llm_only
         self._fast_growth = fast_growth
         self._enable_emergence = enable_emergence
 
@@ -275,7 +277,7 @@ class TurnBasedEngine(ConversationEngine):
 
         try:
             # 1. 调用 TTS Provider 获取音频字节
-            audio_bytes, sample_rate = await self._tts_provider.synthesize(text, self.voice_params)
+            audio_bytes, sample_rate = await self._tts_provider.synthesize(text, {**self.voice_params, "_llm_only": self._llm_only})
 
             # 2. 解码为 numpy 数组
             tmp_path = None
