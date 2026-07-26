@@ -124,6 +124,17 @@ class OnomatottsProvider(TTSProviderBase):
         carrier = decision.get("carrier", "")
         source = decision.get("source", "unknown")
 
+        # 1.5 TTSRealizer 注入（Phase 5 P2）：如果 voice_params 提供 candidate_emotions
+        # 且检测到的 emotion 不在 candidates 中（说明用户文本情绪与圆宝当下情感不符），
+        # 用 candidates[0]（anchor 映射后的标签）覆盖
+        candidate_emotions = voice_params.get("candidate_emotions")
+        if candidate_emotions:
+            candidate_set = {e.lower() for e in candidate_emotions}
+            if emotion.lower() not in candidate_set and candidate_emotions:
+                override_emotion = candidate_emotions[0]
+                print(f"[OnomatottsProvider] candidate 覆盖: {emotion} → {override_emotion} (TTSRealizer 注入)")
+                emotion = override_emotion
+
         # 2. 根据成长阶段决定朗读文本：stage 1 纯 carrier，stage 2+ 调用 LLM 把拟声词按语义逻辑穿插进原句
         # 用户要求最高只到 stage 2，XP 系统的 stage 3+ 在 TTS 层也按 stage 2 处理
         stage = min(int(voice_params.get("stage", 1)), 2)
