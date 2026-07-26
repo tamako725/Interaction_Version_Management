@@ -108,8 +108,8 @@
     "realtime_follower": {
       "enabled": true,
       "samplerate": 22050,
-      "blocksize": 1024,
-      "analysis_window_sec": 1.5,
+      "blocksize": 2205,
+      "analysis_window_sec": 0.4,
       "min_phrase_seconds": 2.0,
       "pause_threshold": 0.8,
       "start_hold": 0.2,

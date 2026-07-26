@@ -106,7 +106,25 @@ class MimicPlayer:
 
     def wait_for_complete(self, phrase_id: int, timeout: Optional[float] = None) -> bool:
         """等待指定 phrase_id 完成播放。"""
-        return self._completed_event.wait(timeout=timeout)
+        self._completed_event.clear()
+        start = time.time()
+        while True:
+            with self._lock:
+                if self._completed_id >= phrase_id:
+                    return True
+            remaining = None if timeout is None else max(0.0, timeout - (time.time() - start))
+            if remaining is not None and remaining <= 0.0:
+                return False
+            # 短暂等待事件，避免忙等
+            if not self._completed_event.wait(timeout=remaining if remaining else 0.1):
+                if remaining is not None and remaining <= 0.1:
+                    return False
+                continue
+            # 事件被触发，再次检查
+            self._completed_event.clear()
+            with self._lock:
+                if self._completed_id >= phrase_id:
+                    return True
 
     def _generate_loop(self):
         """后台生成循环。"""

@@ -551,16 +551,17 @@ class TurnBasedEngine(ConversationEngine):
         return any(p in text for p in follow_patterns)
 
     def _handle_follow_singing_request(self, user_text: str) -> str:
-        """处理实时跟唱请求：录音 5 秒并播放圆宝跟唱。"""
+        """处理实时跟唱请求：录音并播放圆宝跟唱。"""
         singing_stage = self.singing_capability.get_stage()
         if singing_stage < 3:
             print(f"[TurnBasedEngine] 阶段 {singing_stage} 未解锁跟唱，降级为普通唱歌")
             return self._handle_singing_request("圆宝唱首歌")
 
-        print("🎤 进入跟唱模式：请唱一句，圆宝 5 秒后跟你唱")
+        print("🎤 进入跟唱模式：请唱一句，圆宝会在你唱完后跟你唱")
         try:
             audio_np, sr = self.singing_engine.follow(user_text, self.voice_params)
             if audio_np is not None and len(audio_np) > 0:
+                # 简化版跟唱返回音频，由这里播放
                 info = play_numpy_audio(
                     audio_np,
                     sample_rate=sr,
@@ -572,7 +573,8 @@ class TurnBasedEngine(ConversationEngine):
                 else:
                     print(f"[TurnBasedEngine] 跟唱播放失败: {info.get('play_error')}，已落盘: {info.get('saved_path')}")
             else:
-                print("[TurnBasedEngine] 跟唱引擎未返回音频")
+                # 完整实时跟唱在引擎内部已完成播放
+                print("[TurnBasedEngine] 实时跟唱处理完成")
         except Exception as e:
             print(f"[TurnBasedEngine] 跟唱处理异常: {e}")
         return "圆宝跟你唱。"
