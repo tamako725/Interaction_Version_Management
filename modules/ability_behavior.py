@@ -37,6 +37,14 @@ _ECHO_TO_ANCHOR = {
     "累":   "Tiredness",
 }
 
+# Phase 5 P3 #13：vocal_motherese 子类型 -> AffectCore 锚点
+_MOTHERESE_TO_ANCHOR = {
+    "question":           "Curiosity",
+    "praise":             "Adoration",
+    "departure_negative": "Sadness",
+    "generic":            "Calmness",
+}
+
 # 情绪词 -> 幼儿回应词
 _EMOTION_ECHO = {
     "开心": "开心",
@@ -433,20 +441,30 @@ class AbilityBehaviorEngine:
 
         # 对太短的回复做更积极的扩展：补充动作或感受
         if len(reply) <= 3:
-            return self._enrich_short_motherese(reply, user_text, subtype)
-
-        if subtype == "question":
-            if "呀" not in reply and "呢" not in reply and "吗" not in reply:
-                reply = f"{reply}呀"
-        elif subtype == "praise":
-            if "嘻嘻" not in reply and "哈哈" not in reply and "开心" not in reply:
-                reply = f"嘻嘻，{reply}"
-        elif subtype == "departure_negative":
-            if "不要" not in reply and "呜" not in reply and "抱抱" not in reply:
-                reply = f"呜，{reply}"
+            reply = self._enrich_short_motherese(reply, user_text, subtype)
         else:
-            if "呀" not in reply and "呢" not in reply and "啦" not in reply:
-                reply = f"{reply}呀"
+            if subtype == "question":
+                if "呀" not in reply and "呢" not in reply and "吗" not in reply:
+                    reply = f"{reply}呀"
+            elif subtype == "praise":
+                if "嘻嘻" not in reply and "哈哈" not in reply and "开心" not in reply:
+                    reply = f"嘻嘻，{reply}"
+            elif subtype == "departure_negative":
+                if "不要" not in reply and "呜" not in reply and "抱抱" not in reply:
+                    reply = f"呜，{reply}"
+            else:
+                if "呀" not in reply and "呢" not in reply and "啦" not in reply:
+                    reply = f"{reply}呀"
+
+        # Phase 5 P3 #13：vocal_motherese 子类型触发 AffectCore set_emotion
+        if self._affect_core is not None:
+            anchor = _MOTHERESE_TO_ANCHOR.get(subtype)
+            if anchor:
+                try:
+                    self._affect_core.set_emotion(anchor, intensity=0.85)
+                except Exception:
+                    pass
+
         return reply
 
     def _enrich_short_motherese(self, reply: str, user_text: str, subtype: str) -> str:
@@ -456,19 +474,29 @@ class AbilityBehaviorEngine:
 
         # 身份问句特殊处理
         if any(p in user_text for p in ("你叫什么名字", "你是谁", "你叫什么")):
-            return f"{reply}呀，圆宝在呢，要抱抱"
-        if any(p in user_text for p in ("我是谁", "我叫什么")):
-            return f"{reply}呀，你是妈妈呢，亲亲"
+            enriched = f"{reply}呀，圆宝在呢，要抱抱"
+        elif any(p in user_text for p in ("我是谁", "我叫什么")):
+            enriched = f"{reply}呀，你是妈妈呢，亲亲"
+        elif subtype == "question":
+            enriched = f"{reply}呀，圆宝抱抱"
+        elif subtype == "praise":
+            enriched = f"嘻嘻，{reply}，圆宝开心"
+        elif subtype == "departure_negative":
+            enriched = f"呜，{reply}，圆宝要妈妈抱抱"
+        else:
+            action = random.choice(_MOTHERESE_ACTIONS)
+            enriched = f"{reply}呀，{action}"
 
-        if subtype == "question":
-            return f"{reply}呀，圆宝抱抱"
-        if subtype == "praise":
-            return f"嘻嘻，{reply}，圆宝开心"
-        if subtype == "departure_negative":
-            return f"呜，{reply}，圆宝要妈妈抱抱"
+        # Phase 5 P3 #13：vocal_motherese 短回复路径也触发 set_emotion
+        if self._affect_core is not None:
+            anchor = _MOTHERESE_TO_ANCHOR.get(subtype)
+            if anchor:
+                try:
+                    self._affect_core.set_emotion(anchor, intensity=0.85)
+                except Exception:
+                    pass
 
-        action = random.choice(_MOTHERESE_ACTIONS)
-        return f"{reply}呀，{action}"
+        return enriched
 
     @staticmethod
     def _looks_like_motherese(text: str) -> bool:
