@@ -161,30 +161,30 @@ python tests/acceptance/phase05_affect_test.py
 
 ```
 P0:
-- [ ] commit #1: feat(affect): add AffectState dataclass
-- [ ] commit #2: feat(affect): add 27 anchor table
-- [ ] commit #3: feat(affect): add AffectCore pub-sub center
-- [ ] commit #4: feat(affect): add AffectBridge compat layer
-- [ ] commit #5: refactor(engine): switch EmotionSystem to AffectBridge
-- [ ] commit #6: test(affect): add phase05 smoke test baseline
+- [x] commit #1: feat(affect): add AffectState dataclass （e1e6377，已 push）
+- [x] commit #2: feat(affect): add 27 anchor table （f1c0fd0）
+- [x] commit #3: feat(affect): add AffectCore pub-sub center （06dc7bd）
+- [x] commit #4: feat(affect): add AffectBridge compat layer （977a26e）
+- [x] commit #5: refactor(engine): switch EmotionSystem to AffectBridge （41f7f38）
+- [x] commit #6: test(affect): add phase05b baseline with 28 tests （64fee93）
 
 P1:
-- [ ] commit #7: feat(affect): add VoiceEffectRealizer
-- [ ] commit #8: chore(engine): register voice_effect_realizer at startup
+- [x] commit #7: feat(affect): add VoiceEffectRealizer （4a13a06）
+- [x] commit #8: chore(engine): register VoiceEffectRealizer （3efa1dc）
 
 P2:
-- [ ] commit #9: feat(tts): add TTSRealizer
-- [ ] commit #10: feat(tts): accept candidates in OnomatottsProvider
-- [ ] commit #11: feat(onomatotts_map): add ANCHOR_DIRECT_MAP
+- [x] commit #9: feat(tts): add TTSRealizer （8693f25）
+- [x] commit #10: feat(tts): accept candidate_emotions injection （a2df3b4）
+- [x] commit #11: feat(onomatotts_map): add ANCHOR_DIRECT_MAP alias （49a3089）
 
 P3:
-- [ ] commit #12: feat(behavior): emotional_mirroring triggers set_emotion
-- [ ] commit #13: feat(behavior): vocal_motherese subtype triggers set_emotion
-- [ ] commit #14: feat(engine): light-weight user-emotion classifier
-- [ ] commit #15: feat(xp): level changes trigger baseline set_emotion
+- [x] commit #12: feat(behavior): emotional_mirroring triggers set_emotion （d498c78）
+- [x] commit #13: feat(behavior): vocal_motherese subtypes trigger set_emotion （c962d06）
+- [x] commit #14: feat(engine): user input emotion keywords trigger set_emotion （f026c30）
+- [x] commit #15: feat(xp): level changes trigger baseline reconcile （e889e4b）
 
 P4:
-- [ ] commit #16: feat(affect): add EmergeRealizer
-- [ ] commit #17: feat(affect): implement decay
-- [ ] commit #18: chore(affect): tune duration & min_intensity_delta
+- [x] commit #16: feat(affect): add EmergeRealizer （45ccf8a）
+- [x] commit #17: feat(affect): implement decay （276aca7）
+- [x] commit #18: chore(affect): tune duration & min_interval defaults （bd9fa3d）
 ```
