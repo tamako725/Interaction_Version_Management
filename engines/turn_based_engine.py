@@ -110,6 +110,10 @@ class TurnBasedEngine(ConversationEngine):
         self.modality_parser = ModalityParser(config)
         self.ability_tree = AbilityTree(self.xp_system)
         self.emotion_system = AffectBridge(self.xp_system, config=config)  # AffectBridge 暴露旧 EmotionSystem API
+
+        # Realizer：订阅 AffectCore，把状态映射到 voice_effect（TTS 音色）
+        from modules.voice_effect_realizer import VoiceEffectRealizer
+        self.voice_effect_realizer = VoiceEffectRealizer(self.emotion_system.affect_core)
         self.ability_behavior = AbilityBehaviorEngine(self.ability_tree, self.modality_parser)
 
         # 唱歌模块（Phase 6）
@@ -301,8 +305,11 @@ class TurnBasedEngine(ConversationEngine):
                 if tmp_path and os.path.exists(tmp_path):
                     os.remove(tmp_path)
 
-            # 3. 应用婴儿音色效果
-            emotion_bias = float(self.voice_params.get("emotion_bias", 0.5))
+            # 3. 应用婴儿音色效果（优先用 Realizer 缓存的 bias，受 AffectCore 状态影响）
+            emotion_bias = self.voice_effect_realizer.get_current_bias()
+            # 兼容：voice_params 里也可以强制覆盖（测试用）
+            if "emotion_bias" in self.voice_params:
+                emotion_bias = float(self.voice_params["emotion_bias"])
             audio_np = baby_voice_effect(audio_np, sample_rate, emotion_bias)
 
             # 4. 播放
