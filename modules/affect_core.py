@@ -155,6 +155,99 @@ class AffectCore:
         with self._lock:
             return len(self._listeners)
 
+    # ---------- Decay（手动调用，避免线程问题） ----------
+
+    def decay_to_neutral(self, neutral_label: str = "Calmness",
+                         decay_ratio: float = 0.5) -> Optional[AffectState]:
+        """如果当前状态已到期，按 decay_ratio 把 intensity 衰减，触发广播。
+
+        Args:
+            neutral_label: 衰减目标（默认 Calmness）
+            decay_ratio: 衰减比例（0.5 = 强度减半），0 时不衰减
+
+        Returns:
+            衰减后的新 AffectState（如果发生衰减），否则 None
+
+        使用方式：
+        - engine 启动时 schedule 一个定时任务，每秒调一次
+        - 或在每次 set_emotion 前调一次（清理过期状态）
+        """
+        with self._lock:
+            if not self._state.is_expired:
+                return None
+            current = self._state
+            if current.label == neutral_label and current.intensity <= decay_ratio:
+                return None  # 已经在中性，无需衰减
+
+        new_intensity = max(0.1, current.intensity * (1.0 - decay_ratio))
+        # 计算当前 VA 到 neutral VA 的插值
+        from modules.affect_anchors import label_to_va
+        neutral_va = label_to_va(neutral_label)
+        new_va = (
+            current.va[0] * (1.0 - decay_ratio) + neutral_va[0] * decay_ratio,
+            current.va[1] * (1.0 - decay_ratio) + neutral_va[1] * decay_ratio,
+        )
+
+        new_state = AffectState(
+            label=neutral_label,
+            va=new_va,
+            intensity=new_intensity,
+            sub_emotion=current.sub_emotion if new_intensity > 0.5 else None,
+            compound=list(current.compound),
+            onset_time=time.time(),
+            duration=self._config.get("affect.default_duration", 5.0),
+        )
+        with self._lock:
+            self._state = new_state
+        self._broadcast(new_state)
+        return new_state.copy()
+
+    def step_decay(self, decay_ratio: float = 0.1) -> Optional[AffectState]:
+        """每帧微衰减（即使未到期也按比例降低 intensity）。
+
+        适合在每个对话回合后调用，让情绪不会持续太久。
+        """
+        # 简化实现：避免 dataclass + lock 嵌套带来的诡异行为
+        try:
+            current = self._state  # 直接读，不锁（getter 应该足够）
+        except Exception:
+            return None
+
+        if current.label == "Calmness" and current.intensity <= 1.0:
+            return None
+
+        new_intensity = max(0.0, current.intensity - decay_ratio)
+
+        if new_intensity <= 0.1 and current.label != "Calmness":
+            # 转 Calmness
+            from modules.affect_anchors import label_to_va
+            target_va = label_to_va("Calmness")
+            new_state = AffectState(
+                label="Calmness",
+                va=target_va,
+                intensity=1.0,
+                onset_time=time.time(),
+                duration=self._config.get("affect.default_duration", 5.0),
+            )
+        elif new_intensity < current.intensity:
+            new_state = AffectState(
+                label=current.label,
+                va=current.va,
+                intensity=new_intensity,
+                sub_emotion=current.sub_emotion,
+                compound=list(current.compound),
+                onset_time=current.onset_time,
+                duration=current.duration,
+            )
+        else:
+            return None
+
+        # 在锁内替换 state，锁外广播
+        with self._lock:
+            self._state = new_state
+        self._broadcast(new_state)
+        return new_state.copy()
+
     # ---------- 内部 ----------
 
     def _broadcast(self, state: AffectState) -> None:
