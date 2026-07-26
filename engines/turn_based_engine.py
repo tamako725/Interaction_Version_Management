@@ -61,6 +61,8 @@ from modules.emotion_system import EmotionSystem
 from modules.memory_matrix import MemoryMatrix
 from modules.ability_behavior import AbilityBehaviorEngine
 from modules.tts_provider import create_tts_provider, TTSProviderBase
+from modules.singing_engine import SingingEngine
+from modules.singing_capability import SingingCapability
 
 
 class TurnBasedEngine(ConversationEngine):
@@ -108,6 +110,10 @@ class TurnBasedEngine(ConversationEngine):
         self.ability_tree = AbilityTree(self.xp_system)
         self.emotion_system = EmotionSystem(self.xp_system)
         self.ability_behavior = AbilityBehaviorEngine(self.ability_tree, self.modality_parser)
+
+        # 唱歌模块（Phase 6）
+        self.singing_capability = SingingCapability(self.ability_tree)
+        self.singing_engine = SingingEngine(config, self.singing_capability)
 
         # 记忆模块
         self.memory_matrix = MemoryMatrix(config, self.xp_system, ability_tree=self.ability_tree)
@@ -454,13 +460,21 @@ class TurnBasedEngine(ConversationEngine):
                 for m in memories:
                     print(f"   - {m}")
 
-            # 6. 动态 system prompt + LLM 回复
-            dynamic_prompt = self._build_system_prompt(memories, user_text, tool_type)
-            reply = self._call_llm(user_text, system_prompt=dynamic_prompt)
-            stage, _ = self.xp_system.get_stage()
-            reply = self.ability_behavior.apply_nudges(reply, user_text, tool_type, stage=stage)
-            reply = self.clean_for_speech(reply)
-            print(f"[TurnBasedEngine] 圆宝: {reply}")
+            # 6. 动态 system prompt + LLM 回复，或唱歌分支
+            is_singing = False
+            reply = ""
+            if tool_type == ModalityParser.TOOL_SINGING_REQUEST:
+                # 唱歌请求：走 SingingEngine，同时给一句文字回应
+                print("🎵 检测到唱歌请求")
+                reply = self._handle_singing_request(user_text)
+                is_singing = True
+            else:
+                dynamic_prompt = self._build_system_prompt(memories, user_text, tool_type)
+                reply = self._call_llm(user_text, system_prompt=dynamic_prompt)
+                stage, _ = self.xp_system.get_stage()
+                reply = self.ability_behavior.apply_nudges(reply, user_text, tool_type, stage=stage)
+                reply = self.clean_for_speech(reply)
+                print(f"[TurnBasedEngine] 圆宝: {reply}")
 
             # 7. 记录历史
             self.history.append({"role": "user", "content": user_text})
@@ -484,12 +498,44 @@ class TurnBasedEngine(ConversationEngine):
             })
 
             # 9. 播放 + 状态展示
-            await self._speak(reply)
+            if not is_singing:
+                await self._speak(reply)
             self._print_growth_status()
 
             return reply
         finally:
             self._responding_event.clear()
+
+    def _handle_singing_request(self, user_text: str) -> str:
+        """处理唱歌请求：调用 SingingEngine 生成并播放音频，返回文字回应。"""
+        try:
+            audio_np, sr = self.singing_engine.sing(user_text, self.voice_params)
+            if audio_np is not None and len(audio_np) > 0:
+                info = play_numpy_audio(
+                    audio_np,
+                    sample_rate=sr,
+                    fallback_dir=tempfile.gettempdir(),
+                    save_always=False,
+                )
+                if info["played"]:
+                    print(f"[TurnBasedEngine] 已播放歌声 ({info['duration_ms']} ms)")
+                else:
+                    print(f"[TurnBasedEngine] 歌声播放失败: {info.get('play_error')}，已落盘: {info.get('saved_path')}")
+            else:
+                print("[TurnBasedEngine] 唱歌引擎未返回音频")
+        except Exception as e:
+            print(f"[TurnBasedEngine] 唱歌处理异常: {e}")
+
+        # 根据唱歌阶段返回一句文字回应
+        singing_stage = self.singing_capability.get_stage()
+        replies = {
+            0: "圆宝还不会唱歌呢。",
+            1: "圆宝听音乐。",
+            2: "圆宝哼哼给你听。",
+            3: "圆宝跟你唱。",
+            4: "圆宝自己编歌啦。",
+        }
+        return replies.get(singing_stage, "圆宝唱歌给你听。")
 
     def _is_valid_emergence(self, text: str) -> bool:
         """

@@ -15,6 +15,7 @@ from typing import Dict, Any, Optional, Tuple
 
 from modules.song_library import SongLibrary
 from modules.singing_capability import SingingCapability
+from modules.singing.hum_synthesizer import HumSynthesizer
 
 
 class SingingEngine:
@@ -31,8 +32,13 @@ class SingingEngine:
             except Exception as e:
                 print(f"[SingingEngine] 曲库加载失败: {e}")
 
-        # 哼唱合成器（Phase 6.3 填充）
-        self._hum_synth: Optional[Any] = None
+        # 哼唱合成器（Stage 2）
+        sample_rate = int(config.get("tts.sample_rate", 24000))
+        try:
+            self._hum_synth = HumSynthesizer(sample_rate=sample_rate)
+        except Exception as e:
+            print(f"[SingingEngine] 哼唱合成器初始化失败: {e}")
+            self._hum_synth = None
 
     def sing(
         self,
@@ -69,7 +75,12 @@ class SingingEngine:
             audio, sr = sf.read(path, dtype="int16")
             if audio.ndim > 1:
                 audio = audio[:, 0]
-            print(f"[SingingEngine] 播放: {song['name']} ({detune})")
+            # 限制播放时长，避免整首歌太长
+            max_duration_sec = float(self._config.get("singing.max_duration_sec", 10.0))
+            max_samples = int(max_duration_sec * sr)
+            if len(audio) > max_samples:
+                audio = audio[:max_samples]
+            print(f"[SingingEngine] 播放: {song['name']} ({detune}, {len(audio)/sr:.1f}s)")
             return audio, sr
         except Exception as e:
             print(f"[SingingEngine] 加载失败: {e}")
@@ -78,7 +89,14 @@ class SingingEngine:
     def _hum(self, emotion_bias: float) -> Tuple[np.ndarray, int]:
         """哼唱合成（Stage 2）"""
         if self._hum_synth:
-            return self._hum_synth.hum_melody(emotion_bias=emotion_bias)
+            try:
+                return self._hum_synth.hum_melody(
+                    duration=3.0,
+                    base_freq=440.0,
+                    emotion_bias=emotion_bias,
+                )
+            except Exception as e:
+                print(f"[SingingEngine] 哼唱合成失败: {e}")
         return self._play_library_song(emotion_bias)
 
     def list_songs(self) -> list:
