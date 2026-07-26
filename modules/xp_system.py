@@ -203,4 +203,55 @@ class XPSystem:
         """重置成长进度。"""
         self.state = self._default_state()
         self._save_state()
+
+    def set_stage(self, target_stage: int) -> None:
+        """
+        直接设置成长阶段（调试用）。
+
+        根据 stage_thresholds 和 ability_tree 节点需求，
+        把总 XP 和分支 XP 提升到能解锁该阶段所有节点的最小值。
+        """
+        if target_stage <= 1:
+            self.reset()
+            return
+
+        growth = self.config.get("growth", {})
+        thresholds = growth.get("stage_thresholds", [1000, 3200])
+        target_total = thresholds[min(target_stage - 2, len(thresholds) - 1)]
+
+        # 为了让 ability_tree 中 <= target_stage 的节点能解锁，
+        # 先按配置里的阈值把各分支升到对应等级。
+        # 这里用一个简单策略：每个分支都升到 target_stage 对应的等级。
+        target_branch_level = target_stage
+        for branch, state in self.state["branches"].items():
+            branch_thresholds = state.get("thresholds", [])
+            if target_branch_level - 2 < len(branch_thresholds):
+                target_xp = branch_thresholds[target_branch_level - 2]
+            else:
+                target_xp = branch_thresholds[-1] if branch_thresholds else 0
+            state["current_xp"] = max(target_xp, state["current_xp"])
+            state["level"] = target_branch_level
+            next_idx = target_branch_level - 1
+            state["next_threshold"] = branch_thresholds[next_idx] if next_idx < len(branch_thresholds) else None
+
+        # 如果分支 XP 之和还没达到总阶段阈值，按比例追加到 comprehension
+        current_total = sum(b["current_xp"] for b in self.state["branches"].values())
+        if current_total < target_total:
+            gap = target_total - current_total
+            comp = self.state["branches"].get(self.BRANCH_COMPREHENSION)
+            if comp:
+                comp["current_xp"] += gap
+                comp_thresholds = comp.get("thresholds", [])
+                # 重新校正 level
+                new_level = 1
+                for i, t in enumerate(comp_thresholds):
+                    if comp["current_xp"] >= t:
+                        new_level = i + 2
+                comp["level"] = new_level
+                comp["next_threshold"] = comp_thresholds[new_level - 1] if new_level - 1 < len(comp_thresholds) else None
+
+        self.state["total_xp"] = sum(b["current_xp"] for b in self.state["branches"].values())
+        self.state["stage"], self.state["stage_name"] = self._get_stage()
+        self._save_state()
+        print(f"[XPSystem] 阶段已设置为 {self.state['stage']} ({self.state['stage_name']}), total_xp={self.state['total_xp']}")
         print("[XPSystem] 成长进度已重置")

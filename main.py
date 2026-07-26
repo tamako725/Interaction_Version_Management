@@ -74,6 +74,13 @@ def parse_args():
         action="store_true",
         help="跳过离线资产，强制使用 LLM 实时合成（测试用）"
     )
+    parser.add_argument(
+        "--stage",
+        type=int,
+        default=None,
+        choices=[1, 2, 3],
+        help="直接进入指定成长阶段（1-3），用于测试"
+    )
     return parser.parse_args()
 
 
@@ -120,6 +127,12 @@ def main():
         engine.ability_tree.reset()
         print("[main] 成长进度与能力树已重置")
 
+    if args.stage is not None:
+        engine.xp_system.set_stage(args.stage)
+        engine.ability_tree.reset()
+        engine.ability_tree.update()
+        print(f"[main] 已强制进入阶段 {args.stage}")
+
     # 4. 启动引擎
     welcome_message = config.get("scene.welcome_message", "你好！我是圆宝。")
     engine.start(
@@ -129,7 +142,8 @@ def main():
 
     # 根据情绪系统设置初始音色
     initial_bias = engine.emotion_system.calculate_emotion_bias()
-    engine.set_voice(emotion_bias=initial_bias, stage=1)
+    current_stage, _ = engine.xp_system.get_stage()
+    engine.set_voice(emotion_bias=initial_bias, stage=current_stage)
 
     # 5. 播放欢迎语并显示初始状态
     print(f"\n圆宝: {welcome_message}")
