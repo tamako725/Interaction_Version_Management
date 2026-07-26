@@ -114,7 +114,10 @@ class TurnBasedEngine(ConversationEngine):
         # Realizer：订阅 AffectCore，把状态映射到 voice_effect（TTS 音色）
         from modules.voice_effect_realizer import VoiceEffectRealizer
         self.voice_effect_realizer = VoiceEffectRealizer(self.emotion_system.affect_core)
-        self.ability_behavior = AbilityBehaviorEngine(self.ability_tree, self.modality_parser)
+        self.ability_behavior = AbilityBehaviorEngine(
+            self.ability_tree, self.modality_parser,
+            affect_core=self.emotion_system.affect_core  # Phase 5 P3 #12
+        )
 
         # 唱歌模块（Phase 6）
         self.singing_capability = SingingCapability(self.ability_tree)

@@ -28,6 +28,15 @@ from modules.memory_matrix import (
 from modules.modality_parser import ModalityParser
 
 
+# Phase 5 P3 #12：幼儿回应词 -> AffectCore 锚点
+_ECHO_TO_ANCHOR = {
+    "开心": "Joy",
+    "难过": "Sadness",
+    "生气": "Anger",
+    "害怕": "Fear",
+    "累":   "Tiredness",
+}
+
 # 情绪词 -> 幼儿回应词
 _EMOTION_ECHO = {
     "开心": "开心",
@@ -136,12 +145,14 @@ class AbilityBehaviorEngine:
         modality_parser: Optional[ModalityParser] = None,
         question_chance: float = 0.25,
         vocal_question_chance: float = 0.15,
+        affect_core: Optional[Any] = None,  # Phase 5 P3 #12：情感镜像触发 set_emotion
     ):
         self.ability_tree = ability_tree
         self.modality_parser = modality_parser
         self._question_chance = question_chance
         self._vocal_question_chance = vocal_question_chance
         self._question_force = False
+        self._affect_core = affect_core
 
     # -------------------------------------------------------------------------
     # 公共接口
@@ -258,6 +269,13 @@ class AbilityBehaviorEngine:
             emotion = self._detect_emotion(user_text)
             if emotion and emotion not in reply:
                 reply = f"{emotion}！{reply}"
+                # Phase 5 P3 #12：触发 set_emotion（让 AffectCore 状态反映用户情绪）
+                if self._affect_core is not None:
+                    anchor = _ECHO_TO_ANCHOR.get(emotion, "EmpathicPain")
+                    try:
+                        self._affect_core.set_emotion(anchor, intensity=0.9)
+                    except Exception:
+                        pass
 
         # 共同注意：前缀
         if "joint_attention" in unlocked and tool_type == ModalityParser.TOOL_JOINT_ATTENTION:
