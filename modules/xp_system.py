@@ -32,6 +32,15 @@ class XPSystem:
         self.xp_multiplier = xp_multiplier
         self.state = self._load_state()
         self._ensure_state()
+        # Phase 5 P3 #15：等级变化回调（用于触发 AffectBridge reconcile）
+        self._on_level_change = None  # Callable[[branch_name, new_level], None]
+
+    def set_level_change_callback(self, callback) -> None:
+        """注册等级变化回调。
+
+        callback 签名：def callback(branch_name: str, new_level: int) -> None
+        """
+        self._on_level_change = callback
 
     def _default_state(self) -> Dict[str, Any]:
         growth = self.config.get("growth", {})
@@ -126,6 +135,12 @@ class XPSystem:
                 new_level = self._check_level_up(branch)
                 if new_level:
                     level_ups.append((branch, new_level))
+                    # Phase 5 P3 #15：触发等级变化回调
+                    if self._on_level_change is not None:
+                        try:
+                            self._on_level_change(branch, new_level)
+                        except Exception as e:
+                            print(f"[XPSystem] on_level_change callback failed: {e}")
 
         self.state["total_xp"] = sum(
             b["current_xp"] for b in self.state["branches"].values()

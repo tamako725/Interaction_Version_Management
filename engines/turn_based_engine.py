@@ -110,6 +110,10 @@ class TurnBasedEngine(ConversationEngine):
         self.modality_parser = ModalityParser(config)
         self.ability_tree = AbilityTree(self.xp_system)
         self.emotion_system = AffectBridge(self.xp_system, config=config)  # AffectBridge 暴露旧 EmotionSystem API
+        # Phase 5 P3 #15：等级变化触发 AffectBridge reconcile（必须在 emotion_system 创建后注册）
+        self.xp_system.set_level_change_callback(
+            lambda branch, level: self.emotion_system.on_level_change(branch, level)
+        )
 
         # Realizer：订阅 AffectCore，把状态映射到 voice_effect（TTS 音色）
         from modules.voice_effect_realizer import VoiceEffectRealizer
