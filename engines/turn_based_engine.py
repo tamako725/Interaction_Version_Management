@@ -251,6 +251,57 @@ class TurnBasedEngine(ConversationEngine):
 
         return text
 
+    # Phase 5 P3 #14：轻量关键词情绪分类
+    _USER_EMOTION_KEYWORDS = {
+        # 积极
+        "开心": ("Joy", 0.85),
+        "高兴": ("Joy", 0.85),
+        "快乐": ("Joy", 0.85),
+        "哈哈": ("Amusement", 0.9),
+        "笑": ("Amusement", 0.8),
+        "爱你": ("Adoration", 0.85),
+        "喜欢": ("Adoration", 0.8),
+        "抱": ("Adoration", 0.8),
+        "亲": ("Adoration", 0.8),
+        # 消极
+        "难过": ("Sadness", 0.85),
+        "伤心": ("Sadness", 0.85),
+        "哭": ("Sadness", 0.85),
+        "生气": ("Anger", 0.8),
+        "气": ("Anger", 0.75),
+        "不要": ("Disappointment", 0.7),
+        "不行": ("Disappointment", 0.7),
+        "怕": ("Fear", 0.8),
+        "害怕": ("Fear", 0.85),
+        "累": ("Tiredness", 0.8),
+        # 中性
+        "看": ("Curiosity", 0.7),
+        "咦": ("Curprise", 0.7),
+        "什么": ("Curiosity", 0.65),
+        "为什么": ("Confusion", 0.7),
+        "怎么": ("Confusion", 0.65),
+    }
+
+    def _classify_user_emotion(self, user_text: str) -> None:
+        """根据用户输入的关键词，触发 AffectCore.set_emotion。
+
+        轻量实现：不调用 LLM，只用关键词表匹配（覆盖大部分常见场景）。
+        intensity 默认 0.7-0.9（用户明确表达情绪时强度高）。
+        """
+        if not user_text:
+            return
+        if self.emotion_system is None or self.emotion_system.affect_core is None:
+            return
+        # 优先匹配长词（避免"开心"被"气"覆盖）
+        for keyword in sorted(self._USER_EMOTION_KEYWORDS.keys(), key=len, reverse=True):
+            if keyword in user_text:
+                anchor, intensity = self._USER_EMOTION_KEYWORDS[keyword]
+                try:
+                    self.emotion_system.affect_core.set_emotion(anchor, intensity=intensity)
+                except Exception as e:
+                    print(f"[TurnBasedEngine] classify emotion failed: {e}")
+                return  # 只取第一个匹配
+
     def _call_llm(self, user_text: str, system_prompt: str = None) -> str:
         """调用 DashScope/Qwen 生成回复。"""
         if not DASHSCOPE_AVAILABLE or not self._llm_api_key:
@@ -434,6 +485,9 @@ class TurnBasedEngine(ConversationEngine):
             tool_type = modality["tool_type"]
             tool_name = self.modality_parser.get_tool_name(tool_type)
             print(f"🏷️ 交互模态: {tool_name} (置信度: {modality['confidence']:.2f})")
+
+            # 1.5 Phase 5 P3 #14：用户输入语义 → 触发 set_emotion（轻量关键词分类）
+            self._classify_user_emotion(user_text)
 
             # 2. XP 分配
             xp_result = self.xp_system.allocate_xp(tool_type, user_text)
