@@ -49,6 +49,42 @@ process_audio = _human_mimic_mod.process_audio
 SR = _human_mimic_mod.SR
 
 
+def _patch_svc_infer(config: dict) -> None:
+    """
+    Monkey-patch 02_generate_audio.py 的 svc_infer，让 index_rate/pitch/f0_method
+    可以从 engine_v2 配置读取，从而统一/调节实时跟唱音色。
+    """
+    ga_mod = _human_mimic_mod._generate_audio_mod
+    APPLIO = ga_mod.APPLIO
+    index_rate = float(config.get("singing.svc.index_rate", 0.3))
+    pitch = int(config.get("singing.svc.pitch", 0))
+    f0_method = config.get("singing.svc.f0_method", "rmvpe")
+
+    def _svc_infer(input_wav: Path, output_wav: Path,
+                   pth: Path = ga_mod.DEFAULT_PTH, idx: Path = ga_mod.DEFAULT_IDX,
+                   index_rate: float = index_rate) -> bool:
+        import subprocess
+        cmd = (
+            f'source .venv/bin/activate && '
+            f'python core.py infer '
+            f'--input_path {Path(input_wav).resolve()} '
+            f'--output_path {Path(output_wav).resolve()} '
+            f'--pth_path {Path(pth).resolve()} '
+            f'--index_path {Path(idx).resolve()} '
+            f'--f0_method {f0_method} '
+            f'--index_rate {index_rate} '
+            f'--pitch {pitch}'
+        )
+        result = subprocess.run(cmd, cwd=APPLIO, capture_output=True,
+                                text=True, timeout=120, shell=True, executable='/bin/bash')
+        return result.returncode == 0
+
+    ga_mod.svc_infer = _svc_infer
+
+
+# 默认不 patch；由 RealtimeSingingFollower 初始化时根据配置调用
+
+
 class MimicPlayer:
     """
     后台生成 + 可打断播放。
@@ -67,6 +103,8 @@ class MimicPlayer:
         preset: str = "perfect",
         pth: Optional[Path] = None,
         idx: Optional[Path] = None,
+        octave_shift: int = 3,
+        auto_octave: bool = True,
     ):
         self.output_device = output_device
         self.output_dir = output_dir
@@ -74,6 +112,8 @@ class MimicPlayer:
         self.preset = preset
         self.pth = pth
         self.idx = idx
+        self.octave_shift = octave_shift
+        self.auto_octave = auto_octave
         self.interrupt_event = threading.Event()
         self._lock = threading.Lock()
         self._latest_phrase_id = 0
@@ -164,7 +204,8 @@ class MimicPlayer:
                     "input_path": input_path,
                     "output_dir": self.output_dir,
                     "song_name": song_name,
-                    "auto_octave": True,
+                    "octave_shift": self.octave_shift,
+                    "auto_octave": self.auto_octave,
                     "detune_presets": [self.preset],
                 }
                 if self.pth is not None:
@@ -287,6 +328,12 @@ class RealtimeSingingFollower:
         pth = Path(pth_str) if pth_str else None
         idx = Path(idx_str) if idx_str else None
 
+        # monkey-patch svc_infer 以支持配置 index_rate/pitch/f0_method
+        _patch_svc_infer(config)
+
+        octave_shift = int(config.get("singing.svc.octave_shift", 3))
+        auto_octave = bool(config.get("singing.svc.auto_octave", True))
+
         self._player = MimicPlayer(
             output_device=output_device,
             output_dir=self.output_dir,
@@ -294,6 +341,8 @@ class RealtimeSingingFollower:
             preset=preset,
             pth=pth,
             idx=idx,
+            octave_shift=octave_shift,
+            auto_octave=auto_octave,
         )
 
         self._buffer = {}

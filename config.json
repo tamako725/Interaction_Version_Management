@@ -95,8 +95,13 @@
     "library_dir": "/home/ubuntu/codes/onomatopoeia-singing/library",
     "onomatopoeia_singing_root": "/home/ubuntu/codes/onomatopoeia-singing",
     "svc": {
-      "pth": "/home/ubuntu/codes/onomatopoeia-singing/svc_workdir/Applio/logs/doubao_test_v2/doubao_test_v2_5e_15s.pth",
-      "idx": "/home/ubuntu/codes/onomatopoeia-singing/svc_workdir/Applio/logs/doubao_test_v2/doubao_test_v2.index"
+      "pth": "/home/ubuntu/codes/onomatopoeia-singing/svc_workdir/Applio/logs/doubao_test/doubao_test_1e_22s.pth",
+      "idx": "/home/ubuntu/codes/onomatopoeia-singing/svc_workdir/Applio/logs/doubao_test/doubao_test.index",
+      "index_rate": 0.3,
+      "pitch": 0,
+      "f0_method": "rmvpe",
+      "octave_shift": 3,
+      "auto_octave": true
     },
     "follow_singer": {
       "enabled": true,
