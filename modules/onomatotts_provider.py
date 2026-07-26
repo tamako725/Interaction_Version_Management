@@ -113,7 +113,7 @@ class OnomatottsProvider(TTSProviderBase):
     async def synthesize(self, text: str, voice_params: Dict[str, Any]) -> Tuple[bytes, int]:
         """
         合成音频。
-        流程：generate_carrier(情绪检测) → 离线资产命中 → 实时合成 → edge_tts 兜底
+        流程：generate_carrier(情绪检测) → 按 stage 混合 carrier/语义 → 离线资产命中 → 实时合成 → edge_tts 兜底
         """
         # 1. 用 onomatotts generate_carrier() 检测情绪
         emotion_map, generate_carrier_fn = _get_onomatotts_components(self._config)
@@ -123,9 +123,19 @@ class OnomatottsProvider(TTSProviderBase):
         variant = int(decision.get("variant", 0))
         carrier = decision.get("carrier", "")
         source = decision.get("source", "unknown")
-        print(f"[OnomatottsProvider] 情绪检测: {emotion} (v{variant}) source={source} carrier={carrier!r}")
 
-        # 2. 尝试离线资产（用检测到的 emotion + variant）
+        # 2. 根据成长阶段决定朗读文本：stage 1 纯 carrier，stage 2 混合，stage 3+ 保留原始语义
+        stage = int(voice_params.get("stage", 1))
+        if stage <= 1:
+            tts_text = carrier if carrier else text
+        elif stage == 2:
+            tts_text = self._blend_carrier_and_text(carrier, text)
+        else:
+            tts_text = text
+
+        print(f"[OnomatottsProvider] stage={stage} 情绪检测: {emotion} (v{variant}) source={source} tts_text={tts_text!r}")
+
+        # 3. 尝试离线资产（用检测到的 emotion + variant）
         # --llm-only 时跳过，直接走实时合成
         asset_path = None
         if not voice_params.get("_llm_only", False):
@@ -135,20 +145,20 @@ class OnomatottsProvider(TTSProviderBase):
             print(f"[OnomatottsProvider] 离线资产命中: {asset_path.name}")
             return audio_bytes, self._sample_rate
 
-        # 3. 实时合成（调用 onomatotts Synthesizer → Doubao TTS）
+        # 4. 实时合成（调用 onomatotts Synthesizer → Doubao TTS）
         try:
-            audio_bytes, meta = await self._synthesize_realtime(emotion, carrier, variant)
-            print(f"[OnomatottsProvider] 实时合成: emotion={emotion}, carrier={carrier!r}")
+            audio_bytes, meta = await self._synthesize_realtime(emotion, tts_text, variant)
+            print(f"[OnomatottsProvider] 实时合成: emotion={emotion}, tts_text={tts_text!r}")
             return audio_bytes, self._sample_rate
         except Exception as e:
             print(f"[OnomatottsProvider] 实时合成失败: {e}，降级到 edge_tts")
 
-        # 4. 降级到 edge_tts
+        # 5. 降级到 edge_tts（用混合后的 tts_text）
         if self._fallback_provider:
             print(f"[OnomatottsProvider] 降级到 edge_tts")
-            return await self._fallback_provider.synthesize(text, voice_params)
+            return await self._fallback_provider.synthesize(tts_text, voice_params)
 
-        # 5. 完全没有可用 provider
+        # 6. 完全没有可用 provider
         raise RuntimeError("OnomatottsProvider: 离线资产不可用，实时合成失败，edge_tts fallback 也不可用")
 
     def _find_asset_from_emotion(self, emotion: str, variant: int = 0) -> Optional[Path]:
@@ -161,6 +171,16 @@ class OnomatottsProvider(TTSProviderBase):
             if path:
                 return path
         return None
+
+    @staticmethod
+    def _blend_carrier_and_text(carrier: str, text: str, max_text_len: int = 8) -> str:
+        """stage 2 混合：carrier 保留情绪拟声，混入原始文本前 max_text_len 个字符补充语义。"""
+        if not carrier:
+            return text
+        semantic_tail = text.strip()[:max_text_len].strip()
+        if not semantic_tail or semantic_tail in carrier:
+            return carrier
+        return f"{carrier} {semantic_tail}"
 
     def list_available_emotions(self) -> List[str]:
         """返回已索引的情绪列表"""
