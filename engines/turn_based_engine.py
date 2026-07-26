@@ -57,7 +57,8 @@ from modules.voice_effect import baby_voice_effect
 from modules.xp_system import XPSystem
 from modules.modality_parser import ModalityParser
 from modules.ability_tree import AbilityTree
-from modules.emotion_system import EmotionSystem
+from modules.emotion_system import EmotionSystem  # noqa: F401  保留兼容层引用
+from modules.affect_bridge import AffectBridge
 from modules.memory_matrix import MemoryMatrix
 from modules.ability_behavior import AbilityBehaviorEngine
 from modules.tts_provider import create_tts_provider, TTSProviderBase
@@ -108,7 +109,7 @@ class TurnBasedEngine(ConversationEngine):
         self.xp_system = XPSystem(config, xp_multiplier=xp_multiplier)
         self.modality_parser = ModalityParser(config)
         self.ability_tree = AbilityTree(self.xp_system)
-        self.emotion_system = EmotionSystem(self.xp_system)
+        self.emotion_system = AffectBridge(self.xp_system, config=config)  # AffectBridge 暴露旧 EmotionSystem API
         self.ability_behavior = AbilityBehaviorEngine(self.ability_tree, self.modality_parser)
 
         # 唱歌模块（Phase 6）
