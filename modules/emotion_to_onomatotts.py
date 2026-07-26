@@ -84,6 +84,32 @@ KEYWORD_EMOTION_MAP: Dict[str, str] = {
 }
 
 
+# Phase 5 P2 #11：与 affect_anchors.py 共用同一组 27→30 锚点桥接
+# 详细映射见 modules/affect_anchors.py 的 ANCHOR_TO_ONOMATOTTS
+# 本文件提供 ALIAS 让旧 import 不报错
+try:
+    from modules.affect_anchors import ANCHOR_TO_ONOMATOTTS as ANCHOR_DIRECT_MAP
+except ImportError:
+    # 兼容老路径（如果 affect_anchors.py 不在）
+    ANCHOR_DIRECT_MAP = {
+        "Adoration":      "Adoration",
+        "Amusement":      "Amusement",
+        "Anger":          "Anger",
+        "Calmness":       "Calmness",
+        "Confusion":      "Confusion",
+        "Desire":         "Desire",
+        "Excitement":     "Excitement",
+        "Fear":           "Fear",
+        "Interest":       "Curiosity",
+        "Joy":            "Joy",
+        "Relief":         "Relief",
+        "Sadness":        "Sadness",
+        "Satisfaction":   "Contentment",
+        "Surprise":       "Surprise",
+        "Triumph":        "Triumph",
+    }
+
+
 def map_to_onomatotts_emotions(
     emotion_bias: float,
     stage: int,
