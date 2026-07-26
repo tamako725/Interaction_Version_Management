@@ -124,14 +124,12 @@ class OnomatottsProvider(TTSProviderBase):
         carrier = decision.get("carrier", "")
         source = decision.get("source", "unknown")
 
-        # 2. 根据成长阶段决定朗读文本：stage 1 纯 carrier，stage 2 混合，stage 3+ 保留原始语义
+        # 2. 根据成长阶段决定朗读文本：stage 1 纯 carrier，stage 2+ 混合 carrier + 去重语义
         stage = int(voice_params.get("stage", 1))
         if stage <= 1:
             tts_text = carrier if carrier else text
-        elif stage == 2:
-            tts_text = self._blend_carrier_and_text(carrier, text)
         else:
-            tts_text = text
+            tts_text = self._blend_carrier_and_text(carrier, text)
 
         print(f"[OnomatottsProvider] stage={stage} 情绪检测: {emotion} (v{variant}) source={source} tts_text={tts_text!r}")
 
@@ -173,12 +171,24 @@ class OnomatottsProvider(TTSProviderBase):
         return None
 
     @staticmethod
-    def _blend_carrier_and_text(carrier: str, text: str, max_text_len: int = 8) -> str:
-        """stage 2 混合：carrier 保留情绪拟声，混入原始文本前 max_text_len 个字符补充语义。"""
+    def _blend_carrier_and_text(carrier: str, text: str, max_words: int = 3) -> str:
+        """stage 2+ 混合：carrier 保留情绪拟声，混入原始文本中 carrier 未覆盖的实词，避免重复。"""
         if not carrier:
             return text
-        semantic_tail = text.strip()[:max_text_len].strip()
-        if not semantic_tail or semantic_tail in carrier:
+        import jieba
+        text_clean = text.strip().replace(" ", "")
+        # 去掉 carrier 中已经出现的字，便于判断重复
+        carrier_normalized = carrier.replace("~", "").replace(" ", "")
+        words = [w for w in jieba.cut(text_clean) if w.strip() and w not in "，。！？~"]
+        new_words = []
+        for w in words:
+            # 只取长词或不在 carrier 中出现过的词，避免重复
+            if len(w) >= 2 and w not in carrier_normalized and w not in new_words:
+                new_words.append(w)
+            if len(new_words) >= max_words:
+                break
+        semantic_tail = "".join(new_words)
+        if not semantic_tail:
             return carrier
         return f"{carrier} {semantic_tail}"
 
