@@ -94,12 +94,29 @@
     "provider": "legacy",
     "library_dir": "/home/ubuntu/codes/onomatopoeia-singing/library",
     "onomatopoeia_singing_root": "/home/ubuntu/codes/onomatopoeia-singing",
+    "svc": {
+      "pth": "/home/ubuntu/codes/onomatopoeia-singing/svc_workdir/Applio/logs/doubao_test/doubao_test_1e_22s.pth",
+      "idx": "/home/ubuntu/codes/onomatopoeia-singing/svc_workdir/Applio/logs/doubao_test/doubao_test.index"
+    },
     "follow_singer": {
       "enabled": true,
       "duration_sec": 5.0,
       "samplerate": 22050,
       "blocksize": 1024,
       "output_dir": "/tmp/engine_v2_follow_singer"
+    },
+    "realtime_follower": {
+      "enabled": true,
+      "samplerate": 22050,
+      "blocksize": 1024,
+      "analysis_window_sec": 1.5,
+      "min_phrase_seconds": 2.0,
+      "pause_threshold": 0.8,
+      "start_hold": 0.2,
+      "preset": "perfect",
+      "output_device": null,
+      "latency": "low",
+      "output_dir": "/tmp/engine_v2_realtime_follower"
     }
   },
   "memory": {
