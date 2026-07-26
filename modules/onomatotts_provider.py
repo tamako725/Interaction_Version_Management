@@ -124,12 +124,13 @@ class OnomatottsProvider(TTSProviderBase):
         carrier = decision.get("carrier", "")
         source = decision.get("source", "unknown")
 
-        # 2. 根据成长阶段决定朗读文本：stage 1 纯 carrier，stage 2+ 混合 carrier + 去重语义
-        stage = int(voice_params.get("stage", 1))
+        # 2. 根据成长阶段决定朗读文本：stage 1 纯 carrier，stage 2+ 调用 LLM 把拟声词按语义逻辑穿插进原句
+        # 用户要求最高只到 stage 2，XP 系统的 stage 3+ 在 TTS 层也按 stage 2 处理
+        stage = min(int(voice_params.get("stage", 1)), 2)
         if stage <= 1:
             tts_text = carrier if carrier else text
         else:
-            tts_text = self._blend_carrier_and_text(carrier, text)
+            tts_text = await self._blend_carrier_with_llm(text, carrier, emotion, stage)
 
         print(f"[OnomatottsProvider] stage={stage} 情绪检测: {emotion} (v{variant}) source={source} tts_text={tts_text!r}")
 
@@ -170,27 +171,56 @@ class OnomatottsProvider(TTSProviderBase):
                 return path
         return None
 
-    @staticmethod
-    def _blend_carrier_and_text(carrier: str, text: str, max_words: int = 3) -> str:
-        """stage 2+ 混合：carrier 保留情绪拟声，混入原始文本中 carrier 未覆盖的实词，避免重复。"""
-        if not carrier:
+    async def _blend_carrier_with_llm(
+        self, text: str, carrier: str, emotion: str, stage: int
+    ) -> str:
+        """第三次 LLM 调用：把 carrier 拟声词按语义逻辑穿插进 text，输出完整句子。"""
+        api_key = self._config.get("llm.api_key")
+        model = self._config.get("llm.model", "qwen-turbo")
+        if not api_key:
             return text
-        import jieba
-        text_clean = text.strip().replace(" ", "")
-        # 去掉 carrier 中已经出现的字，便于判断重复
-        carrier_normalized = carrier.replace("~", "").replace(" ", "")
-        words = [w for w in jieba.cut(text_clean) if w.strip() and w not in "，。！？~"]
-        new_words = []
-        for w in words:
-            # 只取长词或不在 carrier 中出现过的词，避免重复
-            if len(w) >= 2 and w not in carrier_normalized and w not in new_words:
-                new_words.append(w)
-            if len(new_words) >= max_words:
-                break
-        semantic_tail = "".join(new_words)
-        if not semantic_tail:
-            return carrier
-        return f"{carrier} {semantic_tail}"
+
+        try:
+            import dashscope
+            prompt = f"""你是一个婴儿语气词融合专家。
+
+任务：把拟声词/情绪片段自然穿插进原始句子中，输出一个适合 TTS 朗读的完整口语句子。
+
+原始语义句子：{text}
+可用拟声词片段：{carrier}
+检测到的情绪：{emotion}
+成长阶段：{stage}
+
+严格要求：
+1. 必须保留原始句子的主谓宾和完整语义逻辑
+2. 只能使用原始句子和拟声片段中已有的词，禁止生造成分（如"暖抱"）
+3. 不要重复原始句子中已经出现的拟声词或语气词
+4. 拟声词数量控制在 1 处左右，作为情绪点缀（前缀、中缀或后缀均可）
+5. 输出要自然、完整，像婴儿学说话时带一点语气词
+6. 直接输出融合后的句子，不要解释，不要加引号
+
+示例：
+原始：妈妈爱圆宝要亲亲！
+拟声：呀~啵啵~
+融合后：呀，妈妈爱圆宝要亲亲啵啵！
+
+融合后的句子："""
+
+            response = dashscope.Generation.call(
+                api_key=api_key,
+                model=model,
+                prompt=prompt,
+                temperature=0.3,
+                max_tokens=100,
+            )
+            result = response.output.text.strip()
+            result = result.strip('"').strip("").strip("")
+            if result:
+                return result
+        except Exception as e:
+            print(f"[OnomatottsProvider] carrier 融合失败: {e}，fallback 到原始语义")
+
+        return text
 
     def list_available_emotions(self) -> List[str]:
         """返回已索引的情绪列表"""
