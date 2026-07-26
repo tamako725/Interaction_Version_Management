@@ -31,16 +31,19 @@ class AffectCore:
         self._config = config or {}
         self._lock = threading.Lock()
         va = label_to_va(initial_label)
+        # Phase 5 P4 #18：调优默认参数
+        # - duration 从 5s 改 8s（让情绪持续更自然）
+        # - min_interval 从 0.1s 改 0.05s（减少抖动但不卡死）
         self._state = AffectState(
             label=initial_label,
             va=va,
             intensity=1.0,
             onset_time=time.time(),
-            duration=self._config.get("affect.default_duration", 5.0),
+            duration=self._config.get("affect.default_duration", 8.0),
         )
         self._listeners: List[ListenerFn] = []
         # 防抖：两次 set_emotion 之间最小间隔（秒）
-        self._min_interval = self._config.get("affect.min_interval", 0.1)
+        self._min_interval = self._config.get("affect.min_interval", 0.05)
         self._last_set_time = 0.0
 
     # ---------- 核心 API ----------
@@ -72,7 +75,7 @@ class AffectCore:
             va = tuple(va)
 
         if duration is None:
-            duration = self._config.get("affect.default_duration", 5.0)
+            duration = self._config.get("affect.default_duration", 8.0)
 
         # 防抖：避免短时间反复 set_emotion 抖动
         now = time.time()
@@ -195,7 +198,7 @@ class AffectCore:
             sub_emotion=current.sub_emotion if new_intensity > 0.5 else None,
             compound=list(current.compound),
             onset_time=time.time(),
-            duration=self._config.get("affect.default_duration", 5.0),
+            duration=self._config.get("affect.default_duration", 8.0),
         )
         with self._lock:
             self._state = new_state
@@ -227,7 +230,7 @@ class AffectCore:
                 va=target_va,
                 intensity=1.0,
                 onset_time=time.time(),
-                duration=self._config.get("affect.default_duration", 5.0),
+                duration=self._config.get("affect.default_duration", 8.0),
             )
         elif new_intensity < current.intensity:
             new_state = AffectState(
