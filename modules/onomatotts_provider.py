@@ -116,18 +116,23 @@ class OnomatottsProvider(TTSProviderBase):
         流程：generate_carrier(情绪检测) → 按 stage 混合 carrier/语义 → 离线资产命中 → 实时合成 → edge_tts 兜底
         """
         # 1. 用 onomatotts generate_carrier() 检测情绪
+        #    当 voice_params 提供 forced_emotion 时，传给 onomatotts，让 LLM 不再判断情绪、只生成 carrier
         emotion_map, generate_carrier_fn = _get_onomatotts_components(self._config)
         known_emotions = emotion_map.known_emotions()
-        decision = generate_carrier_fn(text, known_emotions)
+        forced_emotion = voice_params.get("forced_emotion")
+        decision = generate_carrier_fn(
+            text,
+            known_emotions,
+            forced_emotion=forced_emotion,
+        )
         emotion = decision.get("emotion", "Calmness")
         variant = int(decision.get("variant", 0))
         carrier = decision.get("carrier", "")
         source = decision.get("source", "unknown")
 
         # 1.5 TTSRealizer 注入（Phase 5 P2/P5）：AffectCore 是情感 SSOT。
-        # onomatotts 仍先感知文本情绪，但最终合成情绪必须与 AffectCore 当前状态一致。
-        # forced_emotion 由 TTSRealizer 根据 AffectCore anchor 映射生成。
-        forced_emotion = voice_params.get("forced_emotion")
+        # onomatotts 已支持 forced_emotion 时会按该情绪生成；这里保留防御性覆盖，
+        # 防止旧版 onomatotts 或未命中 forced_emotion 时情绪不一致。
         if forced_emotion:
             if emotion.lower() != forced_emotion.lower():
                 print(f"[OnomatottsProvider] AffectCore 强制覆盖: {emotion} → {forced_emotion} (TTSRealizer 注入)")
