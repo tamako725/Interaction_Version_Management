@@ -493,6 +493,14 @@ class TurnBasedEngine(ConversationEngine):
             # 1.5 Phase 5 P3 #14：用户输入语义 → 触发 set_emotion（轻量关键词分类）
             self._classify_user_emotion(user_text)
 
+            # 1.6 临时调试：打印 AffectCore 当前状态（让用户在 console 看到情绪变化）
+            affect_state = self.emotion_system.affect_core.get_state()
+            print(
+                f"💗 AffectCore: anchor={affect_state.label} | "
+                f"intensity={affect_state.intensity:.2f} | "
+                f"VA=({affect_state.va[0]:.2f},{affect_state.va[1]:.2f})"
+            )
+
             # 2. XP 分配
             xp_result = self.xp_system.allocate_xp(tool_type, user_text)
             allocation = xp_result["allocation"]
