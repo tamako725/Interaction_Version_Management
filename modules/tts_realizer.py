@@ -101,10 +101,14 @@ class TTSRealizer:
 
     def get_voice_params(self, stage: int = 1, user_text: str = "") -> dict:
         """返回注入到 TTS synthesize 的额外参数。"""
+        forced_emotion = ANCHOR_TO_ONOMATOTTS.get(
+            self._current_anchor, self._current_anchor
+        )
         return {
             "anchor_label": self._current_anchor,
             "intensity": self._current_intensity,
             "candidate_emotions": self.get_candidates(stage, user_text),
+            "forced_emotion": forced_emotion,
         }
 
     def shutdown(self) -> None:
