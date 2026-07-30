@@ -224,3 +224,42 @@ P5 阶段 1:
 - 阶段 2：在 `/home/ubuntu/codes/onomatotts` 开 `feature/affect-core-adaptation` 分支
 - 基线：`feat/webui-character-voice-polish`（当前最新）
 - 改动点：`voice_skill/llm_carrier.py` 增加 `forced_emotion` 参数，让 LLM 不再判断情绪、只生成 carrier
+
+---
+
+## 10. P5 阶段 2：onomatotts 适配分支（已完成）
+
+### onomatotts 仓库
+
+```
+仓库: /home/ubuntu/codes/onomatotts
+分支: feature/affect-core-adaptation
+基线: feat/webui-character-voice-polish @ d6e0cfc
+HEAD: 9d15c72
+```
+
+### 改动点
+
+- `voice_skill/llm_carrier.py`
+  - `generate_carrier()` 增加 `forced_emotion: str | None = None` 参数
+  - 新增 `SYSTEM_PROMPT_FORCED_EMOTION`
+  - 当 `forced_emotion` 有效时，LLM 只生成 carrier，不判断情绪
+- `tests/test_pipeline.py`
+  - 新增 `test_generate_carrier_forced_emotion_overrides_llm_detection`
+  - 新增 `test_generate_carrier_forced_emotion_invalid_falls_back_to_forced`
+
+### engine_v2 连接
+
+- commit `c235381`: `feat(affect): pass forced_emotion to onomatotts generate_carrier`
+- `OnomatottsProvider.synthesize()` 把 `voice_params["forced_emotion"]` 传给 `generate_carrier()`
+- 保留 engine-side 防御性覆盖，兼容旧版 onomatotts
+
+### 验证
+
+- onomatotts: `pytest tests/test_pipeline.py -k generate_carrier` 7/7 通过
+- engine_v2: `phase05b_affect_test.py` 34/34 通过
+
+### 未解决
+
+- `Joy` 等情绪在 onomatotts 实时合成中仍可能报"未知情绪"，会降级 edge_tts（不影响播放）
+- 需要在 onomatotts 侧补全 Doubao TTS 的情绪映射
