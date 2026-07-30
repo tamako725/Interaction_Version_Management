@@ -35,6 +35,7 @@ from modules.affect_anchors import (
 )
 from modules.affect_core import AffectCore
 from modules.affect_bridge import AffectBridge
+from modules.tts_realizer import TTSRealizer
 
 
 # ---------- Mock xp_system ----------
@@ -379,6 +380,131 @@ def test_engine_emotion_system_is_bridge():
     print("[OK] test_engine_emotion_system_is_bridge")
 
 
+# ---------- TTSRealizer 测试 ----------
+
+def test_tts_realizer_subscribes_and_updates():
+    """TTSRealizer 订阅 AffectCore 后缓存当前 anchor/intensity。"""
+    core = AffectCore(config={"affect.min_interval": 0})
+    realizer = TTSRealizer(core)
+    core.set_emotion("Joy", intensity=0.9)
+    assert realizer.get_current_anchor() == "Joy"
+    assert realizer.get_current_intensity() == 0.9
+    realizer.shutdown()
+    print("[OK] test_tts_realizer_subscribes_and_updates")
+
+
+def test_tts_realizer_get_candidates_anchor_first():
+    """候选情绪列表第一个应为当前 anchor 映射后的标签。"""
+    core = AffectCore(config={"affect.min_interval": 0})
+    realizer = TTSRealizer(core)
+    core.set_emotion("Sadness", intensity=0.8)
+    candidates = realizer.get_candidates(stage=1)
+    assert candidates[0] == "Sadness", f"期望 Sadness，实际 {candidates[0]}"
+    assert "Calmness" in candidates
+    realizer.shutdown()
+    print("[OK] test_tts_realizer_get_candidates_anchor_first")
+
+
+def test_tts_realizer_forced_emotion_injection():
+    """get_voice_params 必须包含 forced_emotion，且为 anchor 映射后的标签。"""
+    core = AffectCore(config={"affect.min_interval": 0})
+    realizer = TTSRealizer(core)
+    core.set_emotion("Adoration", intensity=0.85)
+    params = realizer.get_voice_params(stage=1, user_text="妈妈抱")
+    assert params["anchor_label"] == "Adoration"
+    assert params["intensity"] == 0.85
+    assert params["forced_emotion"] == "Adoration"
+    assert params["candidate_emotions"][0] == "Adoration"
+    realizer.shutdown()
+    print("[OK] test_tts_realizer_forced_emotion_injection")
+
+
+# ---------- OnomatottsProvider 覆盖测试 ----------
+
+def test_onomatotts_provider_force_override():
+    """即使文本检测出其他情绪，forced_emotion 必须胜出。"""
+    import asyncio
+    from unittest.mock import patch, MagicMock
+    from modules.onomatotts_provider import OnomatottsProvider
+
+    cfg = {"tts.onomatotts.asset_dirs": []}
+    provider = OnomatottsProvider(cfg)
+
+    mock_emotion_map = MagicMock()
+    mock_emotion_map.known_emotions.return_value = ["Amusement", "Joy", "Calmness"]
+    mock_generate_carrier = MagicMock(return_value={
+        "emotion": "Amusement",
+        "variant": 0,
+        "carrier": "haha",
+        "source": "mock",
+    })
+
+    captured = {}
+
+    async def mock_synthesize_realtime(emotion, text, variant):
+        captured["emotion"] = emotion
+        return b"fake_audio", 24000
+
+    with patch("modules.onomatotts_provider._get_onomatotts_components",
+               return_value=(mock_emotion_map, mock_generate_carrier)):
+        with patch.object(provider, "_synthesize_realtime", side_effect=mock_synthesize_realtime):
+            asyncio.run(provider.synthesize("圆宝好开心", {
+                "forced_emotion": "Joy",
+                "candidate_emotions": ["Joy", "Amusement", "Calmness"]
+            }))
+
+    assert captured.get("emotion") == "Joy", f"期望 Joy，实际 {captured.get('emotion')}"
+    print("[OK] test_onomatotts_provider_force_override")
+
+
+# ---------- Engine 集成测试 ----------
+
+def test_engine_tts_realizer_is_instantiated():
+    """TurnBasedEngine 必须实例化 TTSRealizer。"""
+    from engines.turn_based_engine import TurnBasedEngine
+    from config_loader import load_config
+
+    config = load_config()
+    engine = TurnBasedEngine(config, voice_input_provider="text")
+    assert hasattr(engine, "tts_realizer") and engine.tts_realizer is not None
+    engine.stop()
+    print("[OK] test_engine_tts_realizer_is_instantiated")
+
+
+def test_engine_speak_merges_affect_core_voice_params():
+    """_speak 必须把 TTSRealizer 的 voice_params 合并进 provider 调用。"""
+    import asyncio
+    from engines.turn_based_engine import TurnBasedEngine
+    from config_loader import load_config
+
+    config = load_config()
+    engine = TurnBasedEngine(config, voice_input_provider="text")
+    engine.start("测试")
+
+    engine.emotion_system.affect_core.set_emotion("Fear", intensity=0.8)
+
+    captured = {}
+
+    class MockTTSProvider:
+        def is_available(self): return True
+        async def synthesize(self, text, voice_params):
+            captured["voice_params"] = voice_params
+            raise RuntimeError("stop_after_capture")
+
+    engine._tts_provider = MockTTSProvider()
+
+    try:
+        asyncio.run(engine._speak("圆宝不怕"))
+    except RuntimeError:
+        pass
+
+    assert "forced_emotion" in captured.get("voice_params", {}), "缺少 forced_emotion"
+    assert captured["voice_params"]["forced_emotion"] == "Fear"
+    assert captured["voice_params"]["candidate_emotions"][0] == "Fear"
+    engine.stop()
+    print("[OK] test_engine_speak_merges_affect_core_voice_params")
+
+
 # ---------- 主入口 ----------
 
 def main():
@@ -420,6 +546,12 @@ def main():
         test_bridge_configurable_blend_weight,
         # Engine 集成
         test_engine_emotion_system_is_bridge,
+        test_tts_realizer_subscribes_and_updates,
+        test_tts_realizer_get_candidates_anchor_first,
+        test_tts_realizer_forced_emotion_injection,
+        test_onomatotts_provider_force_override,
+        test_engine_tts_realizer_is_instantiated,
+        test_engine_speak_merges_affect_core_voice_params,
     ]
 
     passed = 0

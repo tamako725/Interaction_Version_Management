@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Phase 5 情感模块 — 人工对话验收脚本（临时）
+Phase 5 情感模块 — 人工对话验收脚本
 
 启动方式：
     cd /home/ubuntu/codes/Interaction_Version_Management/.claude/worktrees/affect-on-singing
@@ -8,7 +8,7 @@ Phase 5 情感模块 — 人工对话验收脚本（临时）
 
 按顺序喂入 7 段脚本化对话，每次打印：
 - 触发情绪 / 强度 / 锚点标签
-- 音色资产（哪条 mp3）
+- TTS 候选情绪 / forced_emotion（验证 AffectCore-TTS 统一）
 - 圆宝回复文本
 """
 
@@ -65,8 +65,11 @@ def main():
 
         # 打印情绪标签
         state = engine.emotion_system.affect_core.get_state()
+        stage = engine.voice_params.get("stage", 1)
+        tts_params = engine.tts_realizer.get_voice_params(stage=stage, user_text=text)
         print(f"🤖 圆宝: {reply}")
-        print(f"    ↳ 当前锚点 = {state.label} | intensity = {state.intensity:.2f} | sub_emotion = {state.sub_emotion}")
+        print(f"    ↳ AffectCore: anchor={state.label} | intensity={state.intensity:.2f} | sub_emotion={state.sub_emotion}")
+        print(f"    ↳ TTS候选: {tts_params['candidate_emotions'][:5]} | forced_emotion={tts_params['forced_emotion']}")
 
         # 给情绪一点持续时间，再进入下一回合
         time.sleep(0.5)
