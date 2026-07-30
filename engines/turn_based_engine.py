@@ -118,6 +118,11 @@ class TurnBasedEngine(ConversationEngine):
         # Realizer：订阅 AffectCore，把状态映射到 voice_effect（TTS 音色）
         from modules.voice_effect_realizer import VoiceEffectRealizer
         self.voice_effect_realizer = VoiceEffectRealizer(self.emotion_system.affect_core)
+
+        # Realizer：订阅 AffectCore，把状态映射到 onomatotts 候选/强制情绪
+        from modules.tts_realizer import TTSRealizer
+        self.tts_realizer = TTSRealizer(self.emotion_system.affect_core)
+
         self.ability_behavior = AbilityBehaviorEngine(
             self.ability_tree, self.modality_parser,
             affect_core=self.emotion_system.affect_core  # Phase 5 P3 #12
@@ -186,6 +191,10 @@ class TurnBasedEngine(ConversationEngine):
         if self._enable_emergence and self._emergence_thread:
             self._emergence_stop_event.set()
             self._emergence_thread.join(timeout=2.0)
+        if hasattr(self, "voice_effect_realizer"):
+            self.voice_effect_realizer.shutdown()
+        if hasattr(self, "tts_realizer"):
+            self.tts_realizer.shutdown()
         try:
             if SOUNDDEVICE_AVAILABLE:
                 sd.stop()
@@ -346,7 +355,15 @@ class TurnBasedEngine(ConversationEngine):
 
         try:
             # 1. 调用 TTS Provider 获取音频字节
-            audio_bytes, sample_rate = await self._tts_provider.synthesize(text, {**self.voice_params, "_llm_only": self._llm_only})
+            # 合并 AffectCore 情绪参数（TTSRealizer 注入 forced_emotion）
+            stage = self.voice_params.get("stage", 1)
+            tts_params = self.tts_realizer.get_voice_params(stage=stage, user_text=text)
+            merged_voice_params = {
+                **self.voice_params,
+                **tts_params,
+                "_llm_only": self._llm_only,
+            }
+            audio_bytes, sample_rate = await self._tts_provider.synthesize(text, merged_voice_params)
 
             # 2. 解码为 numpy 数组
             tmp_path = None
