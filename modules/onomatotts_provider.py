@@ -124,11 +124,16 @@ class OnomatottsProvider(TTSProviderBase):
         carrier = decision.get("carrier", "")
         source = decision.get("source", "unknown")
 
-        # 1.5 TTSRealizer 注入（Phase 5 P2）：如果 voice_params 提供 candidate_emotions
-        # 且检测到的 emotion 不在 candidates 中（说明用户文本情绪与圆宝当下情感不符），
-        # 用 candidates[0]（anchor 映射后的标签）覆盖
-        candidate_emotions = voice_params.get("candidate_emotions")
-        if candidate_emotions:
+        # 1.5 TTSRealizer 注入（Phase 5 P2/P5）：AffectCore 是情感 SSOT。
+        # onomatotts 仍先感知文本情绪，但最终合成情绪必须与 AffectCore 当前状态一致。
+        # forced_emotion 由 TTSRealizer 根据 AffectCore anchor 映射生成。
+        forced_emotion = voice_params.get("forced_emotion")
+        if forced_emotion:
+            if emotion.lower() != forced_emotion.lower():
+                print(f"[OnomatottsProvider] AffectCore 强制覆盖: {emotion} → {forced_emotion} (TTSRealizer 注入)")
+                emotion = forced_emotion
+        elif candidate_emotions:
+            # 兼容旧路径：仅提供 candidate_emotions 时，按原候选集逻辑兜底
             candidate_set = {e.lower() for e in candidate_emotions}
             if emotion.lower() not in candidate_set and candidate_emotions:
                 override_emotion = candidate_emotions[0]
