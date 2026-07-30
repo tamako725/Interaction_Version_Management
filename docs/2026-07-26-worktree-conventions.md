@@ -188,3 +188,39 @@ P4:
 - [x] commit #17: feat(affect): implement decay （276aca7）
 - [x] commit #18: chore(affect): tune duration & min_interval defaults （bd9fa3d）
 ```
+
+---
+
+## 9. P5 阶段 1：AffectCore-TTS 统一改造
+
+### 目标
+让 AffectCore 成为 TTS 情绪的最终决策点，解决双轨不一致问题。
+
+### 新增 commit
+
+```
+P5 阶段 1:
+- [x] commit #19: feat(affect): add manual dialog acceptance script and AffectCore state print (501c0c2)
+- [x] commit #20: fix(engine): instantiate and register TTSRealizer in TurnBasedEngine (c65684c)
+- [x] commit #21: feat(affect): add forced_emotion to TTSRealizer voice params (03c9620)
+- [x] commit #22: feat(affect): enforce AffectCore emotion override in OnomatottsProvider (288bbec)
+- [x] commit #23: test(affect): verify TTS emotion wiring and override behavior (36c6755)
+```
+
+### 关键改动
+
+1. `TurnBasedEngine` 实例化 `TTSRealizer` 并在 `_speak()` 合并其 `voice_params`
+2. `TTSRealizer.get_voice_params()` 增加 `forced_emotion` 字段
+3. `OnomatottsProvider.synthesize()` 用 `forced_emotion` 强制覆盖 LLM 检测到的情绪
+4. 新增 6 个测试覆盖 TTSRealizer、OnomatottsProvider 覆盖、Engine 集成
+
+### 验证
+
+- phase00/01/02/03/05b 全部通过
+- `manual_dialog_acceptance.py` 7 回合对话验证强制覆盖生效
+
+### 后续
+
+- 阶段 2：在 `/home/ubuntu/codes/onomatotts` 开 `feature/affect-core-adaptation` 分支
+- 基线：`feat/webui-character-voice-polish`（当前最新）
+- 改动点：`voice_skill/llm_carrier.py` 增加 `forced_emotion` 参数，让 LLM 不再判断情绪、只生成 carrier
