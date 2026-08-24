@@ -70,3 +70,18 @@ pink-trombone/
 extension/
 
 # 音频资源（本地数据）
+
+# === 论文目录（独立维护，不入主库） ===
+formal_article/
+
+# === 论文压缩包副本（根目录） ===
+/formal_article.zip
+
+# === 嵌套独立 git 仓库 ===
+RPG_Voice_article_repo/
+
+# === 个人评阅 / 沟通文件 ===
+给玉涵的修改意见_v1.md
+
+# === 散落图片 ===
+/image.png
